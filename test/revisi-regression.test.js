@@ -204,4 +204,12 @@ KEYS.filter(k => /^corr-/.test(k)).forEach(k => {
   });
 }
 
+// Salt Spray: tulisan sisa form di tengah kotak foto ("Front Side" / "Frot" / "Back Side") tidak dicetak (chat klien 2026-11-30)
+{
+  const html = R({ ...base, template: 'salt', test_name: 'Salt Spray Test', rows: [{ marking_specimen: 'TTW.11.1-SP1' }], photo_data: {} });
+  assert.ok(!/>Frot</.test(html), 'tulisan "Frot" di kotak foto hilang');
+  assert.strictEqual((html.match(/>Front Side</g) || []).length, 1, 'hanya judul baris Front Side');
+  assert.strictEqual((html.match(/>Back Side</g) || []).length, 1, 'hanya judul baris Back Side');
+}
+
 console.log('revisi-regression.test.js OK');
