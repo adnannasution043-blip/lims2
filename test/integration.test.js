@@ -110,6 +110,10 @@ function listen(app) {
     assert.strictEqual(bill.enabled, true);
     assert.strictEqual(bill.all_paid, false);
     assert.strictEqual(bill.invoices[0].pay_status, 'partial');
+    // nominal rahasia tidak diteruskan walau Administrasi mengirimnya
+    assert.strictEqual(bill.outstanding, undefined);
+    assert.strictEqual(bill.invoices[0].total, undefined);
+    assert.strictEqual(bill.invoices[0].outstanding, undefined);
 
     // integrasi mati bila token tidak diset
     const off = express();
