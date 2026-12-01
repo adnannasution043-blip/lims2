@@ -581,11 +581,13 @@ function call(method, path, params, body) {
   assert.ok(patHtml.includes('>15<'), 'nomor titik sampai 15');
   assert.ok(patHtml.includes(png), 'sketsa pola dicetak');
   assert.ok(!patHtml.includes('top:626px'), 'sketsa bawaan form Weld diganti sketsa pola');
-  // pola yang susunannya sama dengan form resmi tetap dicetak di sel form (2 x 9, sketsa form)
+  // pola yang susunannya sama dengan form resmi: sketsa form tetap; tabel dicetak seperti susunan khusus dengan garis pembatas
+  // antar area Base Metal | HAZ | Weld Metal (klien 2026-12-01)
   r = await call('PUT', '/api/test-reports/:id', { id: String(hid) }, { template: 'hard-weld', status: 'draft', fields: {
     hardness: { lines: [['301'], ['302']] }, pattern: { name: 'Weld standar', kind: 'weld', lines: ['Line 1', 'Line 2'], zones: zones5.slice(0, 3) } } });
   const stdHtml = await new Promise(resolve => routes['GET /test-reports/:id/print']({ params: { id: String(hid) } }, { setHeader() {}, send: resolve }));
-  assert.ok(stdHtml.includes('>301<') && stdHtml.includes('top:626px') && !stdHtml.includes('>Location</td><td class="th-head"'));
+  assert.ok(stdHtml.includes('>301<') && stdHtml.includes('top:626px') && stdHtml.includes('>Location</td><td class="th-head"'));
+  assert.strictEqual((stdHtml.match(/border-left:1.5px solid #000 !important/g) || []).length, 2 * (2 + 2 * 2), 'garis pembatas di judul area, nomor titik & Result tiap line');
   // susunan khusus di Lembar (tanpa pola Master): 1 line, 6 titik HAZ saja; sketsa bawaan form tidak dicetak
   r = await call('PUT', '/api/test-reports/:id', { id: String(hid) }, { template: 'hard-weld', status: 'draft', fields: {
     hardness: { lines: [['211', '212', '213', '214', '215', '216']] }, pattern: { id: null, name: 'Susunan khusus', kind: 'weld', lines: ['Line 1'], zones: [{ name: 'HAZ', points: 6 }] } } });
