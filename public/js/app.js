@@ -3,6 +3,23 @@
   const topbarActions = document.getElementById('topbarActions');
   const pageTitle = document.getElementById('pageTitle');
   const pageSubtitle = document.getElementById('pageSubtitle');
+  // Skeleton loading: kotak abu-abu berkilau seukuran isi halaman selama data dimuat (pengganti teks "Memuat data...")
+  function skeletonHtml(kind) {
+    const b = (w, cls = '') => `<span class="skel ${cls}" style="width:${w}"></span>`;
+    if (kind === 'dashboard') {
+      return `<div aria-busy="true" aria-label="Memuat dashboard"><div class="skel-grid">${Array.from({ length: 4 }, () => '<span class="skel skel-tile"></span>').join('')}</div>
+        <div class="skel-panels"><span class="skel skel-panel"></span><span class="skel skel-panel"></span></div>
+        <div class="skel-panels" style="margin-top:16px"><span class="skel skel-panel" style="height:200px"></span><span class="skel skel-panel" style="height:200px"></span></div></div>`;
+    }
+    if (kind === 'form') {
+      const field = () => `<div class="skel-field">${b('40%')}${b('100%')}</div>`;
+      return `<div class="card" aria-busy="true" aria-label="Memuat data">${b('30%', 'skel-line')}<div class="skel-form" style="margin-top:14px">${Array.from({ length: 9 }, field).join('')}</div>
+        <div style="margin-top:22px">${b('22%', 'skel-line')}${b('100%', 'skel-line')}${b('100%', 'skel-line')}${b('70%', 'skel-line')}</div></div>`;
+    }
+    const row = (head) => `<div class="skel-row${head ? ' skel-head' : ''}">${['70%', '85%', '60%', '75%', '50%'].map(w => b(w)).join('')}</div>`;
+    return `<div class="card" aria-busy="true" aria-label="Memuat data"><div class="skel-toolbar">${b('260px')}${b('140px')}${b('120px')}</div>
+      ${row(true)}${Array.from({ length: 7 }, () => row(false)).join('')}</div>`;
+  }
   const toastEl = document.getElementById('toast');
 
   // Sembunyikan aplikasi sampai status login diketahui (boot() di bawah); sesi yang berakhir di tengah jalan (401) -> halaman login.
@@ -586,7 +603,7 @@
       <select id="d2Period" aria-label="Periode">${[3, 6, 12, 24].map(n => `<option value="${n}" ${n === months ? 'selected' : ''}>${n} bulan terakhir</option>`).join('')}</select></label>`;
     document.getElementById('d2Period').addEventListener('change', e => { state.dashMonths = Number(e.target.value); renderDashboard(); });
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat dashboard...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('dashboard');
     let d;
     try {
       d = await api(`/api/dashboard?months=${months}`);
@@ -806,7 +823,7 @@
     pageSubtitle.textContent = 'Jejak progres tiap pekerjaan — Permintaan Uji → Work Order → Pengecekan Spesimen';
     topbarActions.innerHTML = '';
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
 
     let requests = [], workOrders = [], specimens = [];
     try {
@@ -924,7 +941,7 @@
     topbarActions.innerHTML = `<button class="btn btn-primary" id="btnNew">+ Buat Permintaan Baru</button>`;
     document.getElementById('btnNew').addEventListener('click', () => openForm(null));
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
 
     let rows = [];
     try {
@@ -1037,7 +1054,7 @@
     state.requestHistoryOpen = false;
 
     if (id) {
-      contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+      contentEl.innerHTML = skeletonHtml('form');
       try {
         const data = await api(`/api/requests/${id}`);
         state.formData = data;
@@ -1711,7 +1728,7 @@
     pageSubtitle.textContent = 'Work Order — DPI-LP-FR-25';
     topbarActions.innerHTML = '';
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
 
     let rows = [];
     try {
@@ -1799,7 +1816,7 @@
   async function openWorkOrderForm(id) {
     state.view = 'wo-form';
     state.woEditingId = id;
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('form');
     try {
       state.woData = await api(`/api/work-orders/${id}`);
     } catch (e) {
@@ -2234,7 +2251,7 @@
 
   async function openWoTask(woId, key) {
     state.view = 'wo-task';
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('form');
     try {
       state.woTask = await api(`/api/work-orders/${woId}/tasks/${key}`);
     } catch (e) {
@@ -3027,7 +3044,7 @@
     topbarActions.innerHTML = can('witness', 'create') ? '<button class="btn btn-primary" id="btnWitnessNew">+ Berita Acara Witness</button>' : '';
     const nb = document.getElementById('btnWitnessNew');
     if (nb) nb.addEventListener('click', () => openWitnessForm(null));
-    contentEl.innerHTML = '<div class="card"><p class="muted">Memuat data...</p></div>';
+    contentEl.innerHTML = skeletonHtml('table');
     let sessions = [];
     try { sessions = (await api('/api/witness-sessions')).sessions || []; }
     catch (err) { contentEl.innerHTML = `<div class="card"><p class="muted">Gagal memuat: ${esc(err.message)}</p></div>`; return; }
@@ -3081,7 +3098,7 @@
   async function openWitnessForm(id) {
     state.view = 'witness-form';
     syncNavActive();
-    contentEl.innerHTML = '<div class="card"><p class="muted">Memuat data...</p></div>';
+    contentEl.innerHTML = skeletonHtml('form');
     try {
       if (id) {
         const sess = await api(`/api/witness-sessions/${id}`);
@@ -3321,7 +3338,7 @@
 
   async function openTestReportForm(id, woId, stageKey) {
     state.view = 'test-report-form';
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('form');
     try {
       const data = await api(`/api/test-reports/${id}`);
       openTestReportLoaded(data, woId, stageKey);
@@ -5392,7 +5409,7 @@
     pageTitle.textContent = 'Progress Tasks';
     pageSubtitle.textContent = 'Pantau posisi dan progress semua Work Order, Receiving hingga Review & Approval';
     topbarActions.innerHTML = '';
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
 
     let data;
     try {
@@ -5675,7 +5692,7 @@
     pageSubtitle.textContent = 'Spesimen yang harus dibuat — tekan Mulai saat mengerjakan, Selesai bila semua spesimen sudah jadi';
     topbarActions.innerHTML = '<button class="btn" id="btnMachRefresh">Muat ulang</button>';
     document.getElementById('btnMachRefresh').addEventListener('click', () => renderMachining());
-    contentEl.innerHTML = '<div class="card"><p class="muted">Memuat daftar machining...</p></div>';
+    contentEl.innerHTML = skeletonHtml('table');
     let rows;
     try {
       rows = (await api('/api/machining')).rows || [];
@@ -5760,7 +5777,7 @@
     topbarActions.innerHTML = `<button class="btn" id="btnQueueRefresh">Muat ulang</button>`;
     document.getElementById('btnQueueRefresh').addEventListener('click', () => renderQueue(name));
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat antrian...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
     let data;
     try {
       data = await api(`/api/queues/${name}`);
@@ -5835,7 +5852,7 @@
     pageSubtitle.textContent = 'Daftar Laporan Hasil Uji (LHU)';
     topbarActions.innerHTML = '';
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
 
     let rows = [];
     try {
@@ -5976,7 +5993,7 @@
       <button class="btn btn-primary" id="btnLhuDownload">Download PDF</button>`;
     document.getElementById('btnLhuBack').addEventListener('click', () => { state.view = 'lhu-list'; render(); });
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('form');
 
     let r;
     try {
@@ -6566,7 +6583,7 @@
     topbarActions.innerHTML = tab === 'users'
       ? `<button class="btn btn-primary" id="btnNewUser">+ Tambah Pengguna</button>`
       : `<button class="btn btn-primary" id="btnNewRole">+ Tambah Role</button>`;
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
 
     let users, rolesData;
     try {
@@ -7023,6 +7040,8 @@
   }
 
   function render() {
+    // kerangka judul dari index.html (skeleton) dibersihkan; halaman mengisi judulnya sendiri
+    [pageTitle, pageSubtitle].forEach(el => { if (el && el.querySelector('.skel')) el.textContent = ''; });
     syncNavActive();
     refreshQueueBadges();
     renderWorkflowSteps();
@@ -7516,7 +7535,7 @@
   async function openSpecimenForm(id) {
     state.view = 'specimen-form';
     state.specimenEditingId = id;
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('form');
     try {
       state.specimenData = await api(`/api/specimen-inspections/${id}`);
       const insp = state.specimenData;
@@ -7735,7 +7754,7 @@
       renderSpecimenList();
     });
 
-    contentEl.innerHTML = `<div class="card"><p class="muted">Memuat data...</p></div>`;
+    contentEl.innerHTML = skeletonHtml('table');
 
     let rows = [];
     let requests = [];
@@ -8126,7 +8145,7 @@
         </div>
         <div class="mk-hero-count"><b data-master-count="${activeTab}"></b><span>data tersimpan</span></div>
       </div>
-      <div id="masterTabContent"><div class="card"><p class="muted">Memuat data...</p></div></div>
+      <div id="masterTabContent">${skeletonHtml('table')}</div>
     `;
     paintMasterCounts();
     loadMasterCounts().then(paintMasterCounts);
@@ -9353,17 +9372,9 @@
     } catch (e) {
       TEST_TYPES = [];
     }
-    await loadWeldingProcesses();
-    await loadWeldingPositions();
-    await loadRefCodes();
-    await loadCouponTypes();
-    await loadWoPics();
-    await loadTestMethods();
-    await loadCustomers();
-    await loadEquipment();
-    await loadHardnessPatterns();
-    await loadMacroPatterns();
-    await loadAcceptanceSets();
+    // data master tidak saling bergantung: dimuat bersamaan (sebelumnya 11 permintaan berurutan sebelum halaman pertama tampil)
+    await Promise.all([loadWeldingProcesses(), loadWeldingPositions(), loadRefCodes(), loadCouponTypes(), loadWoPics(), loadTestMethods(),
+      loadCustomers(), loadEquipment(), loadHardnessPatterns(), loadMacroPatterns(), loadAcceptanceSets()].map(p => Promise.resolve(p).catch(e => console.error(e))));
     draftInit();
     if (!can('dashboard')) {   // role tanpa akses Dashboard: buka menu pertama yang boleh
       const first = [...document.querySelectorAll('.nav-item[data-nav]')].find(n => !n.hidden && n.dataset.nav !== 'keluar');

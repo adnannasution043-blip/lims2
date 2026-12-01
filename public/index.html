@@ -80,8 +80,8 @@
       <div class="topbar-left">
         <button type="button" class="sidebar-toggle" id="sidebarToggle" title="Tampilkan/Sembunyikan menu" aria-label="Tampilkan/Sembunyikan menu">&#9776;</button>
         <div>
-          <h1 id="pageTitle">Permintaan Uji</h1>
-          <p id="pageSubtitle" class="muted">Tinjauan Permintaan Pengujian &mdash; Testing Requirements Review</p>
+          <h1 id="pageTitle"><span class="skel skel-title"></span></h1>
+          <p id="pageSubtitle" class="muted"><span class="skel skel-sub"></span></p>
         </div>
       </div>
       <div class="topbar-actions" id="topbarActions"></div>
@@ -90,7 +90,12 @@
     <div class="workflow-steps" id="workflowSteps"></div>
 
     <main class="content" id="content">
-      <!-- rendered by app.js -->
+      <!-- rendered by app.js; skeleton loading tampil selama data pertama dimuat -->
+      <div aria-busy="true" aria-label="Memuat">
+        <div class="skel-grid"><span class="skel skel-tile"></span><span class="skel skel-tile"></span><span class="skel skel-tile"></span><span class="skel skel-tile"></span></div>
+        <div class="skel-panels"><span class="skel skel-panel"></span><span class="skel skel-panel"></span></div>
+        <div class="skel-panels" style="margin-top:16px"><span class="skel skel-panel" style="height:200px"></span><span class="skel skel-panel" style="height:200px"></span></div>
+      </div>
     </main>
   </div>
 
