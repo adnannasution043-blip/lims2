@@ -212,4 +212,19 @@ KEYS.filter(k => /^corr-/.test(k)).forEach(k => {
   assert.strictEqual((html.match(/>Back Side</g) || []).length, 1, 'hanya judul baris Back Side');
 }
 
+// PO No. & Project Name (chat klien 2026-12-01): Project Name di 27 form Weld 8pt di Excel -> ikut 9pt PO No.;
+// No. PO panjang tanpa spasi dipecah ke baris berikutnya (setelah tanda -), tidak dikecilkan lalu terpotong
+{
+  const fz = (html, text) => {
+    const m = new RegExp('<td class="(s\\d+)[^"]*"[^>]*>' + text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).exec(html);
+    return m && (new RegExp('\\.' + m[1] + '\\{[^}]*font-size:([^;}]+)').exec(html) || [])[1];
+  };
+  KEYS.filter(k => /^chem-weld|^hard-weld$|^tn-weld$|^macro-butt$/.test(k)).forEach(k => {
+    const html = R({ ...base, template: k, test_name: 'x', test_request: { po_number: '038/PO/HMU.KA/XI/2026', project_name: 'Pump Gate Kali Apuran' }, rows: [{}] });
+    assert.strictEqual(fz(html, 'Pump Gate Kali Apuran'), fz(html, '038/PO/HMU.KA/XI/2026'), k + ': Project Name sama besar dengan PO No.');
+  });
+  const pmi = R({ ...base, template: 'chem-mat-pmi', test_name: 'x', test_request: { po_number: 'PO#ML2=PRD01-SCM-P-CPOP-PE-2026-000123/REV01' }, rows: [{}] });
+  assert.ok(pmi.includes('>PO#ML2=PRD01-SCM-P-<') && pmi.includes('>CPOP-PE-2026-000123/REV01<'), 'No. PO panjang dipecah setelah tanda -');
+}
+
 console.log('revisi-regression.test.js OK');
