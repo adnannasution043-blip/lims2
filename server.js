@@ -18,7 +18,7 @@ const { registerBackupRoutes } = require('./lib/backup');
 const { registerLhuReportRoutes } = require('./lib/lhuReports');
 const { registerUserRoutes } = require('./lib/users');
 const { createAuth, ensureAdmin } = require('./lib/auth');
-const { nextNumber, ensureUniqueNumbers, isUniqueViolation, couponChangeProblem, lockGuard, yearWIB } = require('./lib/integrity');
+const { nextNumber, ensureUniqueNumbers, isUniqueViolation, couponChangePlan, lockGuard, yearWIB } = require('./lib/integrity');
 const { auditTrail, registerAuditRoutes } = require('./lib/audit');
 const { registerDashboardRoutes } = require('./lib/dashboard');
 const { specimenSheetProblems } = require('./lib/completeness');
@@ -705,10 +705,15 @@ app.put('/api/requests/:id', async (req, res) => {
       const { rows: dup } = await client.query('SELECT 1 FROM test_requests WHERE job_number = $1 AND id <> $2', [jn, id]);
       if (dup.length) return res.status(400).json({ error: `No. Pekerjaan ${jn} sudah dipakai Permintaan Uji lain` });
     }
-    const couponProblem = await couponChangeProblem(client, Number(id), b.coupon_tests);
-    if (couponProblem) return res.status(400).json({ error: couponProblem });
+    const couponPlan = await couponChangePlan(client, Number(id), b.coupon_tests);
+    if (couponPlan.problem) return res.status(400).json({ error: couponPlan.problem });
 
     await client.query('BEGIN');
+
+    // Lembar Hasil Uji / Pengecekan Spesimen yang masih kosong milik pengujian yang centangnya dihapus atau namanya diganti:
+    // ikut dihapus (sheet terbuat otomatis saat halamannya dibuka; klien 2026-12-02 tidak perlu menghapus manual dulu)
+    if (couponPlan.removeReports.length) await client.query('DELETE FROM test_reports WHERE id = ANY($1::int[])', [couponPlan.removeReports]);
+    if (couponPlan.removeInspections.length) await client.query('DELETE FROM specimen_inspections WHERE id = ANY($1::int[])', [couponPlan.removeInspections]);
 
     // If this request was already Final, snapshot its current state as history
     // before applying the amendment, so previous versions stay viewable.

@@ -17,8 +17,9 @@ const db = {
     }
     if (/^SELECT id FROM work_orders WHERE test_request_id = \$1/.test(sql)) return { rows: this.wos.filter(w => w.test_request_id === Number(p[0])).map(w => ({ id: w.id })) };
     if (/^SELECT row_no FROM coupon_tests WHERE test_request_id = \$1/.test(sql)) return { rows: this.coupons.filter(c => c.test_request_id === Number(p[0])).map(c => ({ row_no: c.row_no })) };
-    if (/^SELECT coupon_row_no, test_name, 'Lembar Hasil Uji' AS kind/.test(sql)) {
-      return { rows: [...this.reports.filter(r => r.test_request_id === Number(p[0])).map(r => ({ ...r, kind: 'Lembar Hasil Uji' })), ...this.sheets.filter(r => r.test_request_id === Number(p[0])).map(r => ({ ...r, kind: 'Pengecekan Spesimen' }))] };
+    if (/^SELECT r\.id, r\.coupon_row_no, r\.test_name, 'Lembar Hasil Uji' AS kind/.test(sql)) {
+      return { rows: [...this.reports.filter(r => r.test_request_id === Number(p[0])).map(r => ({ status: 'draft', rows: [], fields: {}, photos: 0, files: 0, ...r, kind: 'Lembar Hasil Uji' })),
+        ...this.sheets.filter(r => r.test_request_id === Number(p[0])).map(r => ({ status: 'draft', spec_rows: [], ...r, kind: 'Pengecekan Spesimen' }))] };
     }
     if (/^SELECT test_request_id FROM work_orders WHERE id = \$1/.test(sql)) return { rows: this.wos.filter(w => w.id === Number(p[0])) };
     if (/^SELECT test_request_id FROM test_reports WHERE id = \$1/.test(sql)) return { rows: this.reports.filter(r => r.id === Number(p[0])) };
@@ -61,8 +62,8 @@ const db = {
 
   // ---- coupon setelah Work Order dibuat ----
   db.coupons = [1, 2, 3].map(n => ({ test_request_id: 1, row_no: n }));
-  db.reports = [{ id: 10, test_request_id: 1, coupon_row_no: 2, test_name: 'Tensile Test' }];
-  db.sheets = [{ id: 20, test_request_id: 1, coupon_row_no: 3, test_name: 'Compression Test' }];
+  db.reports = [{ id: 10, test_request_id: 1, coupon_row_no: 2, test_name: 'Tensile Test', rows: [{ marking_specimen: 'T1', load: '310500' }] }];
+  db.sheets = [{ id: 20, test_request_id: 1, coupon_row_no: 3, test_name: 'Compression Test', spec_rows: [{ accepted: null, measurements: { length_actual: '50' } }] }];
   const row = (row_no, tests = [], others = []) => ({ row_no, test_items: tests.map(t => ({ test_name: t, checked: true })), other_tests: others.map(t => ({ test_name: t, checked: true })) });
   const base = [row(1), row(2, ['Tensile Test']), row(3, [], ['Compression Test'])];
   assert.strictEqual(await I.couponChangeProblem(db, 1, base), null, 'tanpa perubahan struktur aman');
@@ -79,6 +80,19 @@ const db = {
   assert.ok(/Pengecekan Spesimen/.test(msg), 'ganti nama Other Test yang punya sheet ditolak');
   const unchecked = [row(1), { row_no: 2, test_items: [{ test_name: 'Tensile Test', checked: false }] }, base[2]];
   assert.ok(await I.couponChangeProblem(db, 1, unchecked));
+  assert.ok(/sudah berisi data/.test(msg) && /Work Order > Tasks > Preparation/.test(msg), 'pesan menyebut isi & letak sheet');
+  // sheet kosong (terbuat saat halaman dibuka, belum diisi) tidak menahan dan ikut dihapus (klien 2026-12-02: SEM (Outside))
+  db.reports.push({ id: 11, test_request_id: 1, coupon_row_no: 1, test_name: 'SEM (Outside)', rows: [{ marking_specimen: 'X-SEM1' }], fields: { type_test: '' } });
+  db.sheets.push({ id: 21, test_request_id: 1, coupon_row_no: 1, test_name: 'SEM (Outside)', spec_rows: [{ accepted: '', measurements: { points: [{ width: '' }] } }] });
+  let plan = await I.couponChangePlan(db, 1, base);
+  assert.deepStrictEqual([plan.problem, plan.removeReports, plan.removeInspections], [null, [11], [21]], 'sheet kosong ikut dihapus, tanpa error');
+  // sheet yang sama tapi sudah ada foto / lampiran / Final: tetap menahan
+  for (const extra of [{ photos: '1' }, { files: '2' }, { status: 'final' }, { fields: { elements: { Cr: '18.1' } } }]) {
+    Object.assign(db.reports[1], { fields: { type_test: '' }, photos: 0, files: 0, status: 'draft' }, extra);
+    plan = await I.couponChangePlan(db, 1, base);
+    assert.ok(/"SEM \(Outside\)" pada Coupon #1 sudah punya Lembar Hasil Uji/.test(plan.problem), JSON.stringify(extra));
+  }
+  db.reports.pop(); db.sheets.pop();
   // belum ada Work Order: bebas
   assert.strictEqual(await I.couponChangeProblem(db, 99, []), null);
 
