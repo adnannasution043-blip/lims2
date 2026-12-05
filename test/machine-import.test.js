@@ -91,6 +91,23 @@ function makeXlsx(sheets) {
   const tc = await M.parseMachineFile(Buffer.from('Specimen ID;d0;S0;L0;A;Z;Rp0.2;Fm;Rm\n;mm;mm²;mm;%;%;MPa;kN;MPa\nA-1;6,00;28,27;30;25,5;60;410,2;15,1;534\n'), 'x.csv', 'tn');
   assert.deepStrictEqual(tc.specimens[0].values, { dia: '6.00', area: '28.27', gauge: '30', elong: '25.5', ra: '60', yield: '410.2', load: '15100', tensile: '534' });
 
+  // ---- Tensile PDF (UTM laporan "Attachment"): penanda di baris Sample, tanpa kolom penanda; Yield Load (N) dilewati,
+  //      Y'S = yield strength; pangkat "2" satuan mm² ada di baris terpisah ----
+  const attPdf = (sample, head, units, row) => makePdf([[
+    [257, 723, 'Attachment'], [70, 655, 'Report No. :'], [137, 655, 'DE.1/1126/5541'], [71, 629, 'Sample'], [130, 629, ':'], [136, 629, sample],
+    ...head.map(([x, s]) => [x, 573, s]), [38, 564, 'No.'], [181, 564, '2'],
+    ...units.map(([x, s]) => [x, 558, s]), ...row.map(([x, s]) => [x, 536, s]),
+    [398, 70, 'Test Conducted By :']
+  ]]);
+  const flat = await M.parseMachineFile(attPdf('BTU.11.57-TS2',
+    [[60, 'Thickness'], [113, 'Width'], [159, 'Area'], [205, 'Gauge'], [257, 'Elong'], [297, 'Red. of Area'], [358, 'Yield Load'], [430, "Y'S"], [462, 'Max Load'], [528, 'UTS']],
+    [[77, 'mm'], [119, 'mm'], [162, 'mm'], [211, 'mm'], [267, '%'], [325, '%'], [379, 'N'], [420, 'N/mm'], [480, 'N'], [520, 'N/mm']],
+    [[42, '1'], [74, '5.95'], [117, '40.22'], [157, '239.31'], [213, '200'], [259, '35.39'], [319, '70'], [370, '56907'], [420, '237.80'], [472, '77831'], [528, '325']]), 'TS2.pdf', 'tn');
+  assert.strictEqual(flat.tool, 'UTM (laporan Attachment)');
+  assert.deepStrictEqual(flat.specimens, [{ id: 'BTU.11.57-TS2', values: { thickness: '5.95', width: '40.22', area: '239.31', gauge: '200', elong: '35.39', ra: '70', yield: '237.80', load: '77831', tensile: '325' } }]);
+  const pl = await M.parseMachineFile(attPdf('BTU.11.58-BN-PL1', [[267, 'Diameter'], [365, 'Max Load']], [[280, 'mm'], [384, 'N']], [[210, '1'], [277, '19.15'], [369, '174911']]), 'PL1.pdf', 'tn');
+  assert.deepStrictEqual(pl.specimens, [{ id: 'BTU.11.58-BN-PL1', values: { dia: '19.15', load: '174911' } }], 'Proof Load bolt: diameter + beban');
+
   // ---- Impact PDF (testXpert): Ec(%) dan acN dilewati; sumbu grafik tidak terbaca sebagai spesimen ----
   const cvPdf = makePdf([[
     [125, 519, 'Specimen designation'], [256, 519, 'E'], [262, 519, 'c'], [282, 519, 'E'], [288, 519, 'c'], [292, 519, '(%)'], [324, 519, 'a'], [330, 519, 'cN'],

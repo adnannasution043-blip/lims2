@@ -4737,7 +4737,7 @@
     return `<div class="mi-bar">
         <button type="button" class="btn btn-sm btn-primary" data-mi-pick>&#8679; Import &amp; Ekstract dari File Alat</button>
         <span class="muted" style="font-size:12px;">PDF, Excel (.xlsx) atau CSV langsung dari mesin uji &middot; nilai terisi otomatis setelah dicek di pratinjau</span>
-        <input type="file" id="machineImportInput" accept=".pdf,.xlsx,.csv,.txt" hidden>
+        <input type="file" id="machineImportInput" accept=".pdf,.xlsx,.csv,.txt" multiple hidden>
       </div>`;
   }
   const miTemplate = () => (document.getElementById('testReportTemplate') || {}).value || state.testReport.template;
@@ -4762,17 +4762,21 @@
   // cocokkan penanda spesimen di file dengan penanda di Lembar: sama persis, lalu akhiran sama, lalu urutan
   function miAutoMatch(specs, targets) {
     const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const used = new Set(targets.filter(t => t.pl).map(t => t.idx));
+    const used = new Set();
     const out = specs.map(() => -1);
+    // Bolt/Nut: file Proof Load (penanda ...PL1) ke baris Proof Load, file Tensile ke baris Tensile
+    const isPl = s => /PL\d*$/i.test(norm(s.id));
     const pass = test => specs.forEach((s, i) => {
       if (out[i] >= 0) return;
-      const t = targets.find(t => !used.has(t.idx) && test(norm(s.id), norm(t.label)));
+      const t = targets.find(t => !used.has(t.idx) && test(norm(s.id), norm(t.label), s, t));
       if (t) { out[i] = t.idx; used.add(t.idx); }
     });
-    pass((a, b) => a && a === b);
-    pass((a, b) => a.length >= 2 && b && (b.endsWith(a) || a.endsWith(b)));
+    // label baris Proof Load diawali "Proof Load " di daftar tujuan; dibandingkan tanpa awalan itu
+    const bare = (l, t) => (t.pl ? l.replace(/^PROOFLOAD/, '') : l);
+    pass((a, b, s, t) => a && a === bare(b, t));
+    pass((a, b, s, t) => a.length >= 2 && bare(b, t) && (bare(b, t).endsWith(a) || a.endsWith(bare(b, t))) && !!t.pl === isPl(s));
     if (specs.length === 1 && targets.length === 1) out[0] = targets[0].idx;   // satu spesimen: langsung ke satu-satunya tujuan
-    else pass(() => true);
+    else pass((a, b, s, t) => !!t.pl === isPl(s));
     return out;
   }
   // unsur yang ada di Lembar sekarang (susunan sendiri, atau unsur form + unsur tambahan)
@@ -4789,26 +4793,35 @@
     if (input) input.click();
   });
   document.addEventListener('change', async e => {
-    if (!e.target || e.target.id !== 'machineImportInput' || !e.target.files[0]) return;
-    const file = e.target.files[0];
+    if (!e.target || e.target.id !== 'machineImportInput' || !e.target.files.length) return;
+    // beberapa file sekaligus (mis. alat yang membuat satu PDF per spesimen: TS1, TS2, PL1): digabung dalam satu pratinjau
+    const files = [...e.target.files].slice(0, 30);
     e.target.value = '';
-    if (file.size > 8 * 1024 * 1024) { toast('Ukuran file maksimal 8 MB', 'error'); return; }
     const btn = document.querySelector('[data-mi-pick]');
     const old = btn ? btn.innerHTML : '';
-    if (btn) { btn.disabled = true; btn.textContent = 'Membaca file...'; }
-    try {
-      const res = await api(`/api/test-reports/${state.testReport.id}/machine-import`, {
-        method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file
-      });
-      openMachineImportModal(res, file);
-    } catch (err) { toast(err.message, 'error'); }
-    finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+    if (btn) btn.disabled = true;
+    const results = [];
+    for (const [i, file] of files.entries()) {
+      if (btn) btn.textContent = files.length > 1 ? `Membaca file ${i + 1}/${files.length}...` : 'Membaca file...';
+      if (file.size > 8 * 1024 * 1024) { toast(`${file.name}: ukuran maksimal 8 MB`, 'error'); continue; }
+      try {
+        const res = await api(`/api/test-reports/${state.testReport.id}/machine-import`, {
+          method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file
+        });
+        results.push({ res, file });
+      } catch (err) { toast(files.length > 1 ? `${file.name}: ${err.message}` : err.message, 'error'); }
+    }
+    if (btn) { btn.disabled = false; btn.innerHTML = old; }
+    if (results.length) openMachineImportModal(results);
   });
 
-  function openMachineImportModal(res, file) {
+  function openMachineImportModal(results) {
     closeListModal();
     const kind = machineImportKind();
-    const specs = res.specimens || [];
+    const specs = results.flatMap(r => (r.res.specimens || []).map(s => ({ ...s, file: r.file.name })));
+    const files = results.map(r => r.file);
+    const tools = [...new Set(results.map(r => r.res.tool).filter(Boolean))].join(', ');
+    const res = results[0].res;
     const targets = miTargets(kind);
     const match = miAutoMatch(specs, targets);
     const tnMap = kind === 'tn' ? miTnFieldMap() : null;
@@ -4820,24 +4833,24 @@
       if (kind === 'tn') return chip(MI_LABELS.tn[k] || k, v, !tnMap[k]);
       return chip(MI_LABELS.charpy[k] || k, v, false);
     }).join(' ');
-    const opts = sel => `<option value="-1">&mdash; tidak diisi &mdash;</option>` + targets.filter(t => !t.pl).map(t => `<option value="${t.idx}" ${t.idx === sel ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+    const opts = sel => `<option value="-1">&mdash; tidak diisi &mdash;</option>` + targets.map(t => `<option value="${t.idx}" ${t.idx === sel ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
     const wrap = document.createElement('div');
     wrap.className = 'list-modal-backdrop';
     wrap.id = 'listModal';
     wrap.innerHTML = `<div class="list-modal mi-modal" role="dialog" aria-modal="true" aria-label="Import &amp; Ekstract dari File Alat">
         <div class="list-modal-head"><div><strong>Import &amp; Ekstract dari File Alat &mdash; ${esc(res.label || '')}</strong>
-          <div class="muted" style="font-size:12px;">${esc(file.name)} &middot; ${esc(res.tool || '')} &middot; ${specs.length} spesimen terbaca</div></div>
+          <div class="muted" style="font-size:12px;">${files.length > 1 ? files.length + ' file' : esc(files[0].name)} &middot; ${esc(tools)} &middot; ${specs.length} spesimen terbaca</div></div>
           <button type="button" class="list-modal-x" aria-label="Tutup" data-lm-close>&times;</button></div>
         <div class="list-modal-body">
           <p class="muted" style="margin:0 0 10px;font-size:13px;">Periksa nilai dari file dan pilih spesimen Lembar yang akan diisi. Kolom yang terisi dari file akan <b>mengganti</b> isian lama; kolom lain tidak berubah.</p>
           <div style="overflow-x:auto;"><table class="task-table mi-table">
             <thead><tr><th>Spesimen di file</th><th>Nilai terbaca</th><th>Isi ke spesimen Lembar</th></tr></thead>
-            <tbody>${specs.map((s, i) => `<tr><td style="white-space:nowrap;"><b>${esc(s.id || '-')}</b></td><td>${valuesHtml(s)}</td>
+            <tbody>${specs.map((s, i) => `<tr><td style="white-space:nowrap;"><b>${esc(s.id || '-')}</b>${files.length > 1 ? `<div class="muted" style="font-size:11px;">${esc(s.file)}</div>` : ''}</td><td>${valuesHtml(s)}</td>
               <td><select data-mi-target="${i}">${opts(match[i])}</select></td></tr>`).join('')}</tbody>
           </table></div>
           ${missingEls.length ? `<label class="mi-check"><input type="checkbox" id="miAddEls"> Tambahkan juga ${missingEls.length} unsur yang belum ada di form: <b>${esc(missingEls.join(' '))}</b></label>` : ''}
           ${kind === 'tn' && specs.some(s => Object.keys(s.values).some(k => !tnMap[k])) ? '<p class="muted" style="font-size:12px;margin:8px 0 0;">Nilai abu-abu tidak punya kolom di form ini, jadi tidak diisikan.</p>' : ''}
-          <label class="mi-check"><input type="checkbox" id="miSaveFile" checked> Simpan juga file ini di Lampiran Hasil Mesin Uji <span class="muted">(PDF ikut terlampir di akhir LHU)</span></label>
+          <label class="mi-check"><input type="checkbox" id="miSaveFile" checked> Simpan juga ${files.length > 1 ? files.length + ' file ini' : 'file ini'} di Lampiran Hasil Mesin Uji <span class="muted">(PDF ikut terlampir di akhir LHU)</span></label>
         </div>
         <div class="list-modal-foot"><span class="muted" style="font-size:12px;">Setelah diterapkan, klik Simpan pada Lembar.</span>
           <span><button type="button" class="btn btn-sm" data-lm-close>Batal</button> <button type="button" class="btn btn-sm btn-primary" data-mi-apply>Terapkan</button></span></div>
@@ -4855,12 +4868,14 @@
       if (!n) { toast('Tidak ada spesimen yang dipilih untuk diisi', 'error'); return; }
       toast(`Nilai ${n} spesimen terisi dari file. Periksa lalu klik Simpan.`, 'success');
       if (saveFile) {
-        try {
-          await api(`/api/test-reports/${state.testReport.id}/files`, {
-            method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file
-          });
-          if (state.machineFilesReload) state.machineFilesReload();
-        } catch (err) { toast('File tidak tersimpan sebagai lampiran: ' + err.message, 'error'); }
+        for (const file of files) {
+          try {
+            await api(`/api/test-reports/${state.testReport.id}/files`, {
+              method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file
+            });
+          } catch (err) { toast(`${file.name} tidak tersimpan sebagai lampiran: ${err.message}`, 'error'); }
+        }
+        if (state.machineFilesReload) state.machineFilesReload();
       }
     });
     document.body.appendChild(wrap);
