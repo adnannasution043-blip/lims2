@@ -4695,6 +4695,7 @@
       try { draw((await api(`/api/test-reports/${reportId}/files`)).items); }
       catch (err) { listEl.innerHTML = `<p class="muted">Gagal memuat lampiran: ${esc(err.message)}</p>`; }
     };
+    state.machineFilesReload = load;   // dipakai Impor dari File Alat setelah file ikut disimpan sebagai lampiran
     btn.addEventListener('click', () => input.click());
     input.addEventListener('change', async () => {
       const files = [...input.files];
@@ -4715,6 +4716,198 @@
       load();
     });
     load();
+  }
+
+  // ---------- Impor dari File Alat ----------
+  // File hasil mesin uji (PDF / Excel / CSV) dibaca server -> pratinjau per spesimen -> Terapkan mengisi kolom Lembar.
+  // Lembar baru tersimpan saat petugas klik Simpan seperti biasa; nilai tetap bisa diubah manual.
+  const MI_LABELS = {
+    tn: { dia: 'Diameter', thickness: 'Thickness', width: 'Width', area: 'Area', gauge: 'L0', elong: 'Elong. %', ra: 'RA %', yield: 'Yield', load: 'Fmax (N)', tensile: 'UTS' },
+    charpy: { impact: 'Impact (J)', lateral: 'Lateral Exp.' }
+  };
+  function machineImportKind() {
+    const r = state.testReport || {};
+    if (r.template_tn) return 'tn';
+    if (r.category === 'charpy') return 'charpy';
+    if (r.template_elements) return 'chem';
+    return '';
+  }
+  function machineImportBarHtml() {
+    if (!machineImportKind()) return '';
+    return `<div class="mi-bar">
+        <button type="button" class="btn btn-sm btn-primary" data-mi-pick>&#8679; Impor dari File Alat</button>
+        <span class="muted" style="font-size:12px;">PDF, Excel (.xlsx) atau CSV langsung dari mesin uji &middot; nilai terisi otomatis setelah dicek di pratinjau</span>
+        <input type="file" id="machineImportInput" accept=".pdf,.xlsx,.csv,.txt" hidden>
+      </div>`;
+  }
+  const miTemplate = () => (document.getElementById('testReportTemplate') || {}).value || state.testReport.template;
+  // kolom Lembar Tensile untuk tiap nilai file: UTS -> Tensile strength (form Material/Weld) atau Tensile strength N/mm² (form lain)
+  function miTnFieldMap() {
+    const info = (state.testReport.template_tn || {})[miTemplate()] || { cols: [] };
+    const cols = info.cols.map(c => c.key);
+    const map = {};
+    ['dia', 'thickness', 'width', 'area', 'gauge', 'elong', 'ra', 'yield', 'load'].forEach(k => { if (cols.includes(k)) map[k] = k; });
+    if (cols.includes('tensile')) map.tensile = 'tensile'; else if (cols.includes('strength')) map.tensile = 'strength';
+    return map;
+  }
+  // daftar tujuan pengisian: baris spesimen (Tensile / Charpy) atau spesimen Chemical
+  function miTargets(kind) {
+    if (kind === 'chem') {
+      const sp = state.testReportSpec;
+      if (sp && sp.marks.length > 1) return sp.marks.map((m, i) => ({ label: m || 'Spesimen ' + (i + 1), idx: i }));
+      return [{ label: state.testReport.sample_marking || 'Spesimen 1', idx: 0 }];
+    }
+    return state.testReportRows.map((r, i) => ({ label: (r.kind === 'Proof Load' ? 'Proof Load ' : '') + (r.marking_specimen || 'Baris ' + (i + 1)), idx: i, pl: r.kind === 'Proof Load' }));
+  }
+  // cocokkan penanda spesimen di file dengan penanda di Lembar: sama persis, lalu akhiran sama, lalu urutan
+  function miAutoMatch(specs, targets) {
+    const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const used = new Set(targets.filter(t => t.pl).map(t => t.idx));
+    const out = specs.map(() => -1);
+    const pass = test => specs.forEach((s, i) => {
+      if (out[i] >= 0) return;
+      const t = targets.find(t => !used.has(t.idx) && test(norm(s.id), norm(t.label)));
+      if (t) { out[i] = t.idx; used.add(t.idx); }
+    });
+    pass((a, b) => a && a === b);
+    pass((a, b) => a.length >= 2 && b && (b.endsWith(a) || a.endsWith(b)));
+    if (specs.length === 1 && targets.length === 1) out[0] = targets[0].idx;   // satu spesimen: langsung ke satu-satunya tujuan
+    else pass(() => true);
+    return out;
+  }
+  // unsur yang ada di Lembar sekarang (susunan sendiri, atau unsur form + unsur tambahan)
+  function miChemLabels() {
+    const own = state.testReportElOrder || [];
+    if (own.length) return own.slice();
+    return (((state.testReport.template_elements || {})[miTemplate()]) || []).concat(state.testReportElExtra || []);
+  }
+  const miChemLabelFor = (sym, labels) => labels.find(l => l === sym) || labels.find(l => new RegExp('^' + sym + '(?![a-z])').test(l));
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest || !e.target.closest('[data-mi-pick]')) return;
+    const input = document.getElementById('machineImportInput');
+    if (input) input.click();
+  });
+  document.addEventListener('change', async e => {
+    if (!e.target || e.target.id !== 'machineImportInput' || !e.target.files[0]) return;
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file.size > 8 * 1024 * 1024) { toast('Ukuran file maksimal 8 MB', 'error'); return; }
+    const btn = document.querySelector('[data-mi-pick]');
+    const old = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Membaca file...'; }
+    try {
+      const res = await api(`/api/test-reports/${state.testReport.id}/machine-import`, {
+        method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file
+      });
+      openMachineImportModal(res, file);
+    } catch (err) { toast(err.message, 'error'); }
+    finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+  });
+
+  function openMachineImportModal(res, file) {
+    closeListModal();
+    const kind = machineImportKind();
+    const specs = res.specimens || [];
+    const targets = miTargets(kind);
+    const match = miAutoMatch(specs, targets);
+    const tnMap = kind === 'tn' ? miTnFieldMap() : null;
+    const labels = kind === 'chem' ? miChemLabels() : [];
+    const missingEls = kind === 'chem' ? [...new Set(specs.flatMap(s => Object.keys(s.values)).filter(sym => !miChemLabelFor(sym, labels)))] : [];
+    const chip = (k, v, off) => `<span class="mi-chip${off ? ' off' : ''}" title="${off ? 'tidak ada kolomnya di form ini' : ''}"><b>${esc(k)}</b> ${esc(v)}</span>`;
+    const valuesHtml = s => Object.entries(s.values).map(([k, v]) => {
+      if (kind === 'chem') return chip(k, v, !miChemLabelFor(k, labels));
+      if (kind === 'tn') return chip(MI_LABELS.tn[k] || k, v, !tnMap[k]);
+      return chip(MI_LABELS.charpy[k] || k, v, false);
+    }).join(' ');
+    const opts = sel => `<option value="-1">&mdash; tidak diisi &mdash;</option>` + targets.filter(t => !t.pl).map(t => `<option value="${t.idx}" ${t.idx === sel ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+    const wrap = document.createElement('div');
+    wrap.className = 'list-modal-backdrop';
+    wrap.id = 'listModal';
+    wrap.innerHTML = `<div class="list-modal mi-modal" role="dialog" aria-modal="true" aria-label="Impor dari File Alat">
+        <div class="list-modal-head"><div><strong>Impor dari File Alat &mdash; ${esc(res.label || '')}</strong>
+          <div class="muted" style="font-size:12px;">${esc(file.name)} &middot; ${esc(res.tool || '')} &middot; ${specs.length} spesimen terbaca</div></div>
+          <button type="button" class="list-modal-x" aria-label="Tutup" data-lm-close>&times;</button></div>
+        <div class="list-modal-body">
+          <p class="muted" style="margin:0 0 10px;font-size:13px;">Periksa nilai dari file dan pilih spesimen Lembar yang akan diisi. Kolom yang terisi dari file akan <b>mengganti</b> isian lama; kolom lain tidak berubah.</p>
+          <div style="overflow-x:auto;"><table class="task-table mi-table">
+            <thead><tr><th>Spesimen di file</th><th>Nilai terbaca</th><th>Isi ke spesimen Lembar</th></tr></thead>
+            <tbody>${specs.map((s, i) => `<tr><td style="white-space:nowrap;"><b>${esc(s.id || '-')}</b></td><td>${valuesHtml(s)}</td>
+              <td><select data-mi-target="${i}">${opts(match[i])}</select></td></tr>`).join('')}</tbody>
+          </table></div>
+          ${missingEls.length ? `<label class="mi-check"><input type="checkbox" id="miAddEls"> Tambahkan juga ${missingEls.length} unsur yang belum ada di form: <b>${esc(missingEls.join(' '))}</b></label>` : ''}
+          ${kind === 'tn' && specs.some(s => Object.keys(s.values).some(k => !tnMap[k])) ? '<p class="muted" style="font-size:12px;margin:8px 0 0;">Nilai abu-abu tidak punya kolom di form ini, jadi tidak diisikan.</p>' : ''}
+          <label class="mi-check"><input type="checkbox" id="miSaveFile" checked> Simpan juga file ini di Lampiran Hasil Mesin Uji <span class="muted">(PDF ikut terlampir di akhir LHU)</span></label>
+        </div>
+        <div class="list-modal-foot"><span class="muted" style="font-size:12px;">Setelah diterapkan, klik Simpan pada Lembar.</span>
+          <span><button type="button" class="btn btn-sm" data-lm-close>Batal</button> <button type="button" class="btn btn-sm btn-primary" data-mi-apply>Terapkan</button></span></div>
+      </div>`;
+    wrap.addEventListener('click', async e => {
+      if (e.target === wrap || e.target.closest('[data-lm-close]')) { closeListModal(); return; }
+      if (!e.target.closest('[data-mi-apply]')) return;
+      const chosen = specs.map((s, i) => Number((wrap.querySelector(`[data-mi-target="${i}"]`) || {}).value));
+      const dup = chosen.filter(j => j >= 0).find((j, k, arr) => arr.indexOf(j) !== k);
+      if (dup !== undefined) { toast('Dua data file diarahkan ke spesimen Lembar yang sama. Pilih spesimen yang berbeda.', 'error'); return; }
+      const addEls = !!(wrap.querySelector('#miAddEls') || {}).checked;
+      const saveFile = !!(wrap.querySelector('#miSaveFile') || {}).checked;
+      const n = applyMachineImport(kind, specs, chosen, { tnMap, addEls });
+      closeListModal();
+      if (!n) { toast('Tidak ada spesimen yang dipilih untuk diisi', 'error'); return; }
+      toast(`Nilai ${n} spesimen terisi dari file. Periksa lalu klik Simpan.`, 'success');
+      if (saveFile) {
+        try {
+          await api(`/api/test-reports/${state.testReport.id}/files`, {
+            method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) }, body: file
+          });
+          if (state.machineFilesReload) state.machineFilesReload();
+        } catch (err) { toast('File tidak tersimpan sebagai lampiran: ' + err.message, 'error'); }
+      }
+    });
+    document.body.appendChild(wrap);
+    document.addEventListener('keydown', listModalKey);
+  }
+
+  // isi state Lembar dari data file; kembalikan jumlah spesimen yang terisi
+  function applyMachineImport(kind, specs, chosen, opt) {
+    let n = 0;
+    if (kind === 'chem') {
+      const sp = state.testReportSpec;
+      const multi = sp && sp.marks.length > 1;
+      let labels = miChemLabels();
+      specs.forEach((s, i) => {
+        const j = chosen[i];
+        if (j < 0) return;
+        const vals = {};
+        Object.entries(s.values).forEach(([sym, v]) => {
+          let l = miChemLabelFor(sym, labels);
+          if (!l && opt.addEls) {
+            if ((state.testReportElOrder || []).length) state.testReportElOrder = state.testReportElOrder.concat([sym]);
+            else state.testReportElExtra = (state.testReportElExtra || []).concat([sym]);
+            labels = miChemLabels();
+            l = sym;
+          }
+          if (l) vals[l] = v;
+        });
+        if (!multi || j === sp.cur) state.testReportElements = { ...state.testReportElements, ...vals };
+        else sp.snaps[j] = { ...(sp.snaps[j] || {}), elements: { ...((sp.snaps[j] || {}).elements || {}), ...vals } };
+        n++;
+      });
+      const w = document.getElementById('testReportElementsWrap');
+      if (w) w.innerHTML = testReportElementsHtml(miTemplate());
+    } else {
+      specs.forEach((s, i) => {
+        const row = state.testReportRows[chosen[i]];
+        if (!row) return;
+        Object.entries(s.values).forEach(([k, v]) => {
+          const field = kind === 'tn' ? opt.tnMap[k] : ({ impact: 'impact', lateral: 'lateral' })[k];
+          if (field) row[field] = v;
+        });
+        n++;
+      });
+      rerenderTestReportRows();
+    }
+    if (n) state.testReportDirty = true;
+    return n;
   }
 
   // Testing Machine Used: alat dipilih dari Master Data Equipment (tidak diketik). Teks yang tersimpan & tercetak di
@@ -5018,12 +5211,14 @@
         ${r.template_elements ? `
         <div class="card">
           <p class="section-title">Elements Analyzed (%) <span class="en">isi hanya elemen yang terukur; kolom kosong tercetak kosong</span></p>
+          ${machineImportBarHtml()}
           ${specBarHtml()}
           <div id="testReportElementsWrap">${testReportElementsHtml(r.template)}</div>
         </div>` : ((r.template_locations || r.template_hard || r.template_corr) ? '' : `
         <div class="card">
           <p class="section-title">${r.template_grain ? 'Hasil per Field Pengamatan' : 'Hasil per Spesimen'}</p>
           ${r.template_grain ? specBarHtml() : ''}
+          ${machineImportBarHtml()}
           <div id="testReportRowsWrap">${testReportRowsHtml()}</div>
           <button type="button" class="btn btn-sm" id="btnAddReportRow" style="display:none;">+ Tambah Baris</button>
         </div>`)}

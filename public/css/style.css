@@ -2122,3 +2122,18 @@ table .ss { min-width: 98px; }
 @keyframes skel-shine { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 @media (max-width: 760px) { .skel-grid { grid-template-columns: repeat(2, 1fr); } .skel-panels { grid-template-columns: 1fr; } .skel-row { grid-template-columns: 1fr 1.5fr 1fr; } .skel-row .skel:nth-child(n+4) { display: none; } }
+
+/* Impor dari File Alat (Lembar Hasil Uji) */
+.mi-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed #9db4d8; border-radius: 8px; background: #f3f7fd; }
+.mi-modal { width: min(880px, 100%); }
+.mi-table td { vertical-align: top; }
+.mi-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 7px; border-radius: 10px; background: #eef2f8; font-size: 12px; white-space: nowrap; }
+.mi-chip b { font-weight: 600; color: #34495e; }
+.mi-chip.off { opacity: .45; text-decoration: line-through; }
+.mi-check { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+@media (max-width: 640px) {
+  .mi-table thead { display: none; }
+  .mi-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .mi-table td { display: block; border: 0 !important; padding: 3px 0 !important; }
+  .mi-table select { width: 100%; }
+}
