@@ -4695,7 +4695,7 @@
       try { draw((await api(`/api/test-reports/${reportId}/files`)).items); }
       catch (err) { listEl.innerHTML = `<p class="muted">Gagal memuat lampiran: ${esc(err.message)}</p>`; }
     };
-    state.machineFilesReload = load;   // dipakai Impor dari File Alat setelah file ikut disimpan sebagai lampiran
+    state.machineFilesReload = load;   // dipakai Import & Ekstract dari File Alat setelah file ikut disimpan sebagai lampiran
     btn.addEventListener('click', () => input.click());
     input.addEventListener('change', async () => {
       const files = [...input.files];
@@ -4718,7 +4718,7 @@
     load();
   }
 
-  // ---------- Impor dari File Alat ----------
+  // ---------- Import & Ekstract dari File Alat ----------
   // File hasil mesin uji (PDF / Excel / CSV) dibaca server -> pratinjau per spesimen -> Terapkan mengisi kolom Lembar.
   // Lembar baru tersimpan saat petugas klik Simpan seperti biasa; nilai tetap bisa diubah manual.
   const MI_LABELS = {
@@ -4735,7 +4735,7 @@
   function machineImportBarHtml() {
     if (!machineImportKind()) return '';
     return `<div class="mi-bar">
-        <button type="button" class="btn btn-sm btn-primary" data-mi-pick>&#8679; Impor dari File Alat</button>
+        <button type="button" class="btn btn-sm btn-primary" data-mi-pick>&#8679; Import &amp; Ekstract dari File Alat</button>
         <span class="muted" style="font-size:12px;">PDF, Excel (.xlsx) atau CSV langsung dari mesin uji &middot; nilai terisi otomatis setelah dicek di pratinjau</span>
         <input type="file" id="machineImportInput" accept=".pdf,.xlsx,.csv,.txt" hidden>
       </div>`;
@@ -4824,8 +4824,8 @@
     const wrap = document.createElement('div');
     wrap.className = 'list-modal-backdrop';
     wrap.id = 'listModal';
-    wrap.innerHTML = `<div class="list-modal mi-modal" role="dialog" aria-modal="true" aria-label="Impor dari File Alat">
-        <div class="list-modal-head"><div><strong>Impor dari File Alat &mdash; ${esc(res.label || '')}</strong>
+    wrap.innerHTML = `<div class="list-modal mi-modal" role="dialog" aria-modal="true" aria-label="Import &amp; Ekstract dari File Alat">
+        <div class="list-modal-head"><div><strong>Import &amp; Ekstract dari File Alat &mdash; ${esc(res.label || '')}</strong>
           <div class="muted" style="font-size:12px;">${esc(file.name)} &middot; ${esc(res.tool || '')} &middot; ${specs.length} spesimen terbaca</div></div>
           <button type="button" class="list-modal-x" aria-label="Tutup" data-lm-close>&times;</button></div>
         <div class="list-modal-body">
