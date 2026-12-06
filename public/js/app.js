@@ -237,11 +237,18 @@
 
     let collapsed = false;
     try { collapsed = localStorage.getItem('sidebarCollapsed') === 'true'; } catch (e) {}
+    // Saat disembunyikan hanya ikon yang tampil: nama menu dipasang sebagai tooltip
+    const applyTitles = () => document.querySelectorAll('#sidebar .nav-item').forEach(a => {
+      const label = [...a.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+      if (collapsed && label) a.title = label; else a.removeAttribute('title');
+    });
     appShell.classList.toggle('sidebar-collapsed', collapsed);
+    applyTitles();
 
     toggleBtn.addEventListener('click', () => {
       collapsed = !collapsed;
       appShell.classList.toggle('sidebar-collapsed', collapsed);
+      applyTitles();
       try { localStorage.setItem('sidebarCollapsed', String(collapsed)); } catch (e) {}
     });
   })();
