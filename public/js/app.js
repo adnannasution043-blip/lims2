@@ -5911,12 +5911,8 @@
   // ---------- menu Machining (role Machining) ----------
   // Dibuat sesederhana mungkin: per Work Order hanya spesimen yang harus dibuat dan satu tombol Mulai / Selesai.
   // Foto / dokumen dari tahap Receiving untuk satu coupon (+ dokumen umum Work Order), hanya lihat
+  // Jendela langsung terbuka dengan kerangka foto (skeleton) selama daftar file dimuat
   async function openReceivingFiles(woId, rowNo, title) {
-    let files = [];
-    try { files = (await api(`/api/work-orders/${woId}/files?task=receiving`)).files || []; }
-    catch (err) { toast(err.message, 'error'); return; }
-    const mine = files.filter(f => f.coupon_row_no === rowNo);
-    const general = files.filter(f => f.coupon_row_no == null);
     const stateLabel = { before: 'Belum dimarking', after: 'Sudah dimarking' };
     const tile = f => {
       const url = `/api/work-order-files/${f.id}`;
@@ -5932,15 +5928,24 @@
     wrap.innerHTML = `<div class="list-modal rf-modal" role="dialog" aria-modal="true" aria-label="Foto Receiving">
         <div class="list-modal-head"><div><strong>Foto Receiving</strong><div class="muted" style="font-size:12px;">${title}</div></div>
           <button type="button" class="list-modal-x" aria-label="Tutup" data-lm-close>&times;</button></div>
-        <div class="list-modal-body">
-          ${mine.length ? `<div class="rf-grid">${mine.map(tile).join('')}</div>` : '<p class="muted">Belum ada foto untuk coupon ini.</p>'}
-          ${general.length ? `<p class="rf-sub">Dokumen umum Work Order</p><div class="rf-grid">${general.map(tile).join('')}</div>` : ''}
+        <div class="list-modal-body" data-rf-body>
+          <div class="rf-grid" aria-busy="true" aria-label="Memuat foto">${Array.from({ length: 4 }, () => '<span class="skel rf-skel"></span>').join('')}</div>
         </div>
         <div class="list-modal-foot"><span class="muted">Klik foto untuk melihat ukuran penuh</span><span><button type="button" class="btn btn-sm btn-primary" data-lm-close>Tutup</button></span></div>
       </div>`;
     wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-lm-close]')) closeListModal(); });
     document.body.appendChild(wrap);
     document.addEventListener('keydown', listModalKey);
+
+    let files = [];
+    try { files = (await api(`/api/work-orders/${woId}/files?task=receiving`)).files || []; }
+    catch (err) { if (wrap.isConnected) closeListModal(); toast(err.message, 'error'); return; }
+    if (!wrap.isConnected) return;   // jendela sudah ditutup selama memuat
+    const mine = files.filter(f => f.coupon_row_no === rowNo);
+    const general = files.filter(f => f.coupon_row_no == null);
+    wrap.querySelector('[data-rf-body]').innerHTML = `
+          ${mine.length ? `<div class="rf-grid">${mine.map(tile).join('')}</div>` : '<p class="muted">Belum ada foto untuk coupon ini.</p>'}
+          ${general.length ? `<p class="rf-sub">Dokumen umum Work Order</p><div class="rf-grid">${general.map(tile).join('')}</div>` : ''}`;
   }
 
   async function renderMachining() {
@@ -6675,6 +6680,7 @@
     pageTitle.textContent = 'Pengaturan';
     pageSubtitle.textContent = 'Pengaturan aplikasi DETECH LIMS';
     topbarActions.innerHTML = '';
+    contentEl.innerHTML = skeletonHtml('form');
 
     let authInfo = null;
     try { authInfo = await api('/api/settings/auth'); } catch (e) { authInfo = null; }
