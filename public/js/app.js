@@ -274,6 +274,14 @@
   const EYE_ICON = EYE_SVG('<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>');
   const EYE_OFF_ICON = EYE_SVG('<path d="M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.4 6.4C3.9 8 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.7 9.7 0 0 0 4.6-1.1"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/>');
 
+  // Ikon mata di dalam kolom kata sandi (login & Manajemen User)
+  function setPasswordShown(input, eye, show) {
+    input.type = show ? 'text' : 'password';
+    eye.innerHTML = show ? EYE_OFF_ICON : EYE_ICON;
+    const label = show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
+    eye.title = label; eye.setAttribute('aria-label', label); eye.setAttribute('aria-pressed', String(show));
+  }
+
   function showLogin(message) {
     const shell = document.querySelector('.app-shell');
     if (shell) shell.style.display = 'none';
@@ -290,7 +298,7 @@
         <div class="field"><label for="loginUser">Username</label>
           <input type="text" id="loginUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
         <div class="field"><label for="loginPass">Kata sandi</label>
-          <div class="login-pw"><input type="password" id="loginPass" name="password" autocomplete="current-password" required>
+          <div class="login-pw pw-field"><input type="password" id="loginPass" name="password" autocomplete="current-password" required>
             <button type="button" class="login-eye" id="loginShow" title="Tampilkan kata sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">${EYE_ICON}</button></div></div>
         <button type="submit" class="btn btn-primary login-btn" id="loginBtn">Masuk</button>
         <p class="login-foot">Lupa kata sandi? Hubungi Administrator.</p>
@@ -299,11 +307,7 @@
     const msg = document.getElementById('loginMsg'), btn = document.getElementById('loginBtn');
     const pass = document.getElementById('loginPass'), user = document.getElementById('loginUser');
     document.getElementById('loginShow').addEventListener('click', e => {
-      const eye = e.currentTarget, show = pass.type === 'password';
-      pass.type = show ? 'text' : 'password';
-      eye.innerHTML = show ? EYE_OFF_ICON : EYE_ICON;
-      const label = show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
-      eye.title = label; eye.setAttribute('aria-label', label); eye.setAttribute('aria-pressed', String(show));
+      setPasswordShown(pass, e.currentTarget, pass.type === 'password');
       pass.focus();
     });
     document.getElementById('loginForm').addEventListener('submit', async e => {
@@ -6999,8 +7003,8 @@
           <div class="field"><label>Role</label>
             <select id="umRole"><option value="">— Pilih role —</option>${roles.map(r => `<option value="${r.id}" ${Number(f.role_id) === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
           <div class="field"><label>${editing ? 'Kata sandi baru' : 'Kata sandi'}</label>
-            <div class="um-pw"><input type="password" id="umPassword" autocomplete="new-password" placeholder="${editing ? 'Kosongkan jika tidak diganti' : 'Minimal 8 karakter'}">
-              <button type="button" class="btn btn-sm" id="umPwShow">Tampilkan</button>
+            <div class="um-pw"><div class="pw-field"><input type="password" id="umPassword" autocomplete="new-password" placeholder="${editing ? 'Kosongkan jika tidak diganti' : 'Minimal 8 karakter'}">
+              <button type="button" class="login-eye" id="umPwShow" title="Tampilkan kata sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">${EYE_ICON}</button></div>
               <button type="button" class="btn btn-sm" id="umPwGen">Buat acak</button></div></div>
           <label class="um-check"><input type="checkbox" id="umActive" ${f.active === false ? '' : 'checked'}> Akun aktif</label>
         </div>`,
@@ -7019,13 +7023,11 @@
       }
     });
     const pw = wrap.querySelector('#umPassword');
-    wrap.querySelector('#umPwShow').addEventListener('click', e => {
-      pw.type = pw.type === 'password' ? 'text' : 'password';
-      e.target.textContent = pw.type === 'password' ? 'Tampilkan' : 'Sembunyikan';
-    });
+    const eye = wrap.querySelector('#umPwShow');
+    eye.addEventListener('click', () => { setPasswordShown(pw, eye, pw.type === 'password'); pw.focus(); });
     wrap.querySelector('#umPwGen').addEventListener('click', () => {
-      pw.value = randomPassword(); pw.type = 'text';
-      wrap.querySelector('#umPwShow').textContent = 'Sembunyikan';
+      pw.value = randomPassword();
+      setPasswordShown(pw, eye, true);
     });
   }
 

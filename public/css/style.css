@@ -1825,7 +1825,9 @@ table.master-table tr:hover .row-icons { opacity: 1; }
 .um-form .field input[type="text"], .um-form .field input[type="password"], .um-form .field select { width: 100%; }
 .um-help { display: block; margin-top: 4px; font-size: 11.5px; color: var(--text-muted); }
 .um-pw { display: flex; gap: 6px; align-items: center; }
-.um-pw input { flex: 1; min-width: 0; }
+.um-pw .pw-field { flex: 1; min-width: 0; }
+.pw-field { position: relative; }
+.pw-field input, .field .pw-field input[type="password"], .field .pw-field input[type="text"] { width: 100%; box-sizing: border-box; padding-right: 44px; }
 .um-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
 .um-check input { width: 16px; height: 16px; accent-color: var(--accent-dark); }
 .um-matrix { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
@@ -1871,7 +1873,6 @@ table.master-table tr:hover .row-icons { opacity: 1; }
 .login-card .field input { width: 100%; box-sizing: border-box; }
 /* Ikon mata di dalam kolom kata sandi; lebar kolom sama dengan kolom Username */
 .login-pw { position: relative; }
-.login-card .login-pw input { padding-right: 44px; }
 .login-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 34px; height: 34px; display: inline-flex;
   align-items: center; justify-content: center; border: none; background: transparent; color: var(--text-muted); border-radius: 6px; cursor: pointer; padding: 0; }
 .login-eye:hover { color: var(--navy); background: rgba(14, 50, 112, .07); }
