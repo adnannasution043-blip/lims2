@@ -2587,20 +2587,63 @@
       </div>`;
   }
 
+  // Unduh banyak dokumen sekaligus (permintaan klien 2026-12): centang coupon, lalu satu dokumen gabungan dibuka di tab
+  // baru (tiap coupon mulai di halaman baru, nomor halaman per dokumen) untuk dicetak / disimpan sebagai satu PDF.
+  // Semua tercentang di awal, jadi "unduh semua" cukup satu klik. Nilai centang = No. baris coupon; untuk LHU "woId-rowNo".
+  function bulkPickHtml(key, value) {
+    return `<input type="checkbox" class="bulk-pick" data-bulk="${esc(key)}" value="${esc(value)}" checked aria-label="Pilih untuk diunduh">`;
+  }
+  function bulkAllHtml(key) {
+    return `<input type="checkbox" class="bulk-pick" data-bulk-all="${esc(key)}" checked title="Pilih semua" aria-label="Pilih semua">`;
+  }
+  function bulkGoHtml(key, url) {
+    return `<button type="button" class="btn btn-sm btn-primary" data-bulk-go="${esc(key)}" data-url="${esc(url)}">&#8681; Unduh Terpilih (<span data-bulk-count>0</span>)</button>`;
+  }
+  function bindBulkPick(root) {
+    root.querySelectorAll('[data-bulk-go]').forEach(btn => {
+      const key = btn.dataset.bulkGo;
+      const picks = () => [...root.querySelectorAll(`input[data-bulk="${key}"]`)];
+      const all = root.querySelector(`input[data-bulk-all="${key}"]`);
+      const sync = () => {
+        const on = picks().filter(c => c.checked).length;
+        btn.querySelector('[data-bulk-count]').textContent = on;
+        btn.disabled = !on;
+        if (all) { all.checked = on === picks().length; all.indeterminate = on > 0 && on < picks().length; }
+      };
+      picks().forEach(c => c.addEventListener('change', sync));
+      if (all) all.addEventListener('change', () => { picks().forEach(c => { c.checked = all.checked; }); sync(); });
+      [btn, ...picks(), all].forEach(el => el && el.addEventListener('click', e => e.stopPropagation()));
+      btn.addEventListener('click', () => {
+        const vals = picks().filter(c => c.checked).map(c => c.value);
+        if (!vals.length) return;
+        if (btn.dataset.url) { window.open(btn.dataset.url + vals.join(','), '_blank', 'noopener'); return; }
+        // LHU: nilai "woId-rowNo"; satu dokumen per Work Order (normalnya satu kelompok = satu Work Order)
+        const byWo = new Map();
+        vals.forEach(v => { const [wo, row] = v.split('-'); if (!byWo.has(wo)) byWo.set(wo, []); byWo.get(wo).push(row); });
+        byWo.forEach((rows, wo) => window.open(`/work-orders/${wo}/lhu-print?rows=${rows.join(',')}`, '_blank', 'noopener'));
+      });
+      sync();
+    });
+  }
+
   // Reporting = Preliminary Report untuk customer (permintaan klien): unduh per coupon, catat tanggapan customer.
   // Hanya "Diterima" yang membuat tahap ini bisa diselesaikan dan lanjut ke Review & Approval internal.
   function reportingBodyHtml(t) {
     const s = t.stats;
     const cust = t.extra.customer || {};
-    return `
+    const nos = t.extra.report_nos || [];
+    // Kartu unduhan di luar fieldset tahap: tetap bisa dicentang & diunduh walau tahap sudah terkunci
+    return `</fieldset>
       <div class="card">
         <div class="task-card-head">
           <p class="section-title">Preliminary Report <span class="en">(untuk ditinjau customer &middot; tanpa logo KAN, ada watermark, tanpa tanda tangan approval)</span></p>
+          ${nos.length > 1 ? bulkGoHtml('prelim', `/work-orders/${t.work_order.id}/preliminary?rows=`) : ''}
         </div>
         <div class="task-table-wrap"><table class="task-table">
-          <thead><tr><th>No. Laporan</th><th>Coupon / Sample Marking</th><th></th></tr></thead>
-          <tbody>${(t.extra.report_nos || []).map(r => `
+          <thead><tr>${nos.length > 1 ? `<th class="bulk-col">${bulkAllHtml('prelim')}</th>` : ''}<th>No. Laporan</th><th>Coupon / Sample Marking</th><th></th></tr></thead>
+          <tbody>${nos.map(r => `
             <tr>
+              ${nos.length > 1 ? `<td class="bulk-col">${bulkPickHtml('prelim', r.coupon_row_no)}</td>` : ''}
               <td><strong>${esc(r.report_no) || '-'}</strong></td>
               <td>${esc(r.coupon_label)} <span class="marking-chip">${esc(r.sample_marking) || '-'}</span></td>
               <td style="text-align:right;"><a class="btn btn-sm btn-primary" href="${esc(r.preliminary_url)}" target="_blank" rel="noopener">Unduh Preliminary Report</a></td>
@@ -2608,6 +2651,7 @@
           </tbody>
         </table></div>
       </div>
+      <fieldset class="task-fieldset"${t.locked || t.blocked_by ? ' disabled' : ''}>
       <div class="card">
         <p class="section-title">Tanggapan Customer <span class="en">atas Preliminary Report</span></p>
         <div class="field"><label>Status</label>
@@ -5536,6 +5580,8 @@
       } catch (err) { toast(err.message, 'error'); }
     });
 
+    bindBulkPick(form);
+
     const markAllReceived = document.getElementById('btnMarkAllReceived');
     if (markAllReceived) markAllReceived.addEventListener('click', () => {
       form.querySelectorAll('[data-task-row]').forEach(tr => {
@@ -6157,10 +6203,12 @@
                 <td>${status}</td>
               </tr>
               ${open ? `<tr class="lhu-job-items"><td></td><td colspan="6" style="padding:4px 0 14px;">
+                ${g.items.length > 1 ? `<div class="bulk-bar">${bulkGoHtml('lhu-' + g.job_number, '')}</div>` : ''}
                 <table class="data-table" style="background:#f8f9fb;border-radius:8px;">
-                  <thead><tr><th>No. LHU</th><th>Rev.</th><th>Coupon</th><th>Tanggal Terbit</th><th>Status Distribusi</th><th></th></tr></thead>
+                  <thead><tr>${g.items.length > 1 ? `<th class="bulk-col">${bulkAllHtml('lhu-' + g.job_number)}</th>` : ''}<th>No. LHU</th><th>Rev.</th><th>Coupon</th><th>Tanggal Terbit</th><th>Status Distribusi</th><th></th></tr></thead>
                   <tbody>${g.items.map(r => `
                     <tr>
+                      ${g.items.length > 1 ? `<td class="bulk-col">${bulkPickHtml('lhu-' + g.job_number, r.id)}</td>` : ''}
                       <td><strong>${esc(r.lhu_number)}</strong></td>
                       <td>${r.revision}</td>
                       <td>${esc(r.sample_marking) || 'Coupon #' + r.coupon_row_no}</td>
@@ -6172,6 +6220,7 @@
             }).join('')}</tbody>
           </table>`,
         bindRowEvents: (container) => {
+          bindBulkPick(container);
           container.querySelectorAll('[data-lhu-job]').forEach(tr => tr.addEventListener('click', () => {
             const k = tr.dataset.lhuJob;
             if (openJobs.has(k)) openJobs.delete(k); else openJobs.add(k);

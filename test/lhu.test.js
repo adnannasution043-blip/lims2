@@ -62,9 +62,9 @@ const printableReport = async id => { printed.push(id); return { id, template: '
 const routes = {};
 const app = { get: (p, ...h) => { routes['GET ' + p] = h[h.length - 1]; }, post: (p, ...h) => { routes['POST ' + p] = h[h.length - 1]; }, delete: (p, h) => { routes['DELETE ' + p] = h; } };
 registerLhuReportRoutes(app, { pool, getFullWorkOrder, printableReport, rawBody: (q, s, n) => n() });
-const call = (key, params, body) => new Promise(resolve => {
+const call = (key, params, body, query) => new Promise(resolve => {
   const res = { code: 200, status(c) { this.code = c; return this; }, json(o) { resolve({ status: this.code, body: o }); }, send(o) { resolve({ status: this.code, body: o }); }, setHeader() {} };
-  routes[key]({ params, body: body || {}, protocol: 'http', get: h => ({ host: 'lims.test', 'x-forwarded-proto': 'https' })[h.toLowerCase()] }, res);
+  routes[key]({ params, body: body || {}, query: query || {}, protocol: 'http', get: h => ({ host: 'lims.test', 'x-forwarded-proto': 'https' })[h.toLowerCase()] }, res);
 });
 
 (async () => {
@@ -148,6 +148,33 @@ const call = (key, params, body) => new Promise(resolve => {
   assert.ok(r.body.includes('dicabut untuk revisi') && !r.body.includes('/lhu"'));
   assert.strictEqual((await call('GET /verify/:token/lhu', { token })).status, 404);
   state.issued.add(1);
+
+  // Unduh banyak sekaligus: coupon yang dicentang digabung jadi satu dokumen, tiap coupon utuh dengan nomor halamannya sendiri
+  printed.length = 0;
+  r = await call('GET /work-orders/:id/lhu-print', { id: '1' }, null, { rows: '2,1,9' });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(printed, [5, 7], 'urutan coupon Work Order; coupon asing diabaikan; hanya Lembar Final');
+  assert.strictEqual((r.body.match(/1 of 1/g) || []).length, 2, 'nomor halaman dihitung per LHU');
+  assert.strictEqual((r.body.match(/class="rt-qr"/g) || []).length, 2, "QR verifikasi di tiap LHU");
+  assert.ok(r.body.includes('2 LHU') && !r.body.includes('PRELIMINARY'));
+  // lampiran ikut per coupon: pendukung.png (coupon 1), coupon2.png (coupon 2), umum.pdf (seluruh WO) dua kali
+  assert.ok(r.body.indexOf('pendukung.png') < r.body.indexOf('coupon2.png'));
+  assert.strictEqual((r.body.match(/class="mf-pdf"[^>]*umum\.pdf/g) || []).length, 2, 'lampiran WO ikut di tiap LHU');
+  assert.strictEqual((r.body.match(/pdf\.min\.js/g) || []).length, 1, 'skrip pdf.js sekali saja');
+  // halaman (scope CSS) tidak bertabrakan antar coupon
+  assert.ok(r.body.includes('pg0') && r.body.includes('pg1'));
+  assert.strictEqual((await call('GET /work-orders/:id/lhu-print', { id: '1' }, null, { rows: '' })).status, 400);
+  assert.strictEqual((await call('GET /work-orders/:id/lhu-print', { id: '9' }, null, { rows: '1' })).status, 404);
+  state.issued.delete(1);
+  assert.strictEqual((await call('GET /work-orders/:id/lhu-print', { id: '1' }, null, { rows: '1,2' })).status, 400, 'LHU belum terbit tidak ikut');
+  state.issued.add(1);
+
+  printed.length = 0;
+  r = await call('GET /work-orders/:id/preliminary', { id: '1' }, null, { rows: '1,2' });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(printed, [5, 6, 7], 'Preliminary memuat Lembar Draft juga');
+  assert.ok(r.body.includes('PRELIMINARY REPORT') && r.body.includes('2 coupon') && !r.body.includes('class="rt-qr"'));
+  assert.ok(r.body.includes('1 of 2') && r.body.includes('2 of 2') && r.body.includes('1 of 1'));
 
   console.log('LHU OK');
 })().catch(e => { console.error(e); process.exit(1); });

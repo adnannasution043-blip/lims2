@@ -2137,3 +2137,9 @@ table .ss { min-width: 98px; }
   .mi-table td { display: block; border: 0 !important; padding: 3px 0 !important; }
   .mi-table select { width: 100%; }
 }
+
+/* Unduh banyak dokumen sekaligus (Preliminary Report & LHU per Work Order) */
+.bulk-col { width: 34px; text-align: center; }
+.bulk-pick { width: 16px; height: 16px; cursor: pointer; accent-color: #0E3270; vertical-align: middle; }
+.bulk-bar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+[data-bulk-go] { white-space: nowrap; flex-shrink: 0; }
