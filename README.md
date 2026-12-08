@@ -49,6 +49,8 @@ Yang terjadi bila keduanya diisi (lihat `lib/integration.js`):
 - Administrasi membaca master customer, Job (coupon + jenis uji), dan No. Laporan LHU lewat `/api/integration/v1/*`
   (tanpa sesi login, wajib `Authorization: Bearer <INTEGRATION_TOKEN>`). Customer baru di Administrasi dikirim ke master
   customer LIMS (upsert per ID Perusahaan + Atas Nama, tidak peka huruf besar/kecil).
+- Administrasi menarik kejadian pekerjaan (Job baru, hasil uji diinput, LHU terbit, LHU dicabut untuk revisi) lewat
+  `GET /api/integration/v1/events?since=` untuk menu **Notifikasi LIMS**. Hanya baca.
 - Halaman detail LHU menampilkan kotak **Status Tagihan (Administrasi)**: invoice Job, sisa, dan apakah sudah lunas —
   report asli dikirim setelah lunas.
 - Tanpa `INTEGRATION_TOKEN`, API integrasi menjawab 503 dan kotak status tagihan tidak tampil; LIMS berjalan seperti biasa.
