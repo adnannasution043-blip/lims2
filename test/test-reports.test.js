@@ -692,7 +692,8 @@ function call(method, path, params, body) {
   const upMacro = slot => new Promise(resolve => routes['POST /api/test-reports/:id/photos']({ params: { id: String(mid) }, query: { slot }, headers: { 'content-type': 'image/png' }, body: png2 }, { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(o) { resolve({ status: this.statusCode, body: o }); } }));
   assert.strictEqual((await upMacro('macro-fillet/s1')).status, 201);
   assert.strictEqual((await upMacro('macro-fillet/s2')).status, 201);
-  assert.strictEqual((await upMacro('macro-fillet/s21')).status, 400);   // di atas batas 20 foto
+  assert.strictEqual((await upMacro('macro-fillet/s38')).status, 201);   // Macro: sampai 50 foto (klien punya 38)
+  assert.strictEqual((await upMacro('macro-fillet/s51')).status, 400);   // di atas batas 50 foto
   let macroHtml = await new Promise(resolve => routes['GET /test-reports/:id/print']({ params: { id: String(mid) } }, { setHeader() {}, send: resolve }));
   assert.strictEqual((macroHtml.match(/class="paper"/g) || []).length, 2);      // satu halaman per spesimen
   assert.strictEqual((macroHtml.match(/data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ/g) || []).length, 2);   // dua foto, masing-masing di halamannya
