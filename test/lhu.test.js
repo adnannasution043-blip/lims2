@@ -161,6 +161,8 @@ const call = (key, params, body, query) => new Promise(resolve => {
   assert.ok(r.body.indexOf('pendukung.png') < r.body.indexOf('coupon2.png'));
   assert.strictEqual((r.body.match(/class="mf-pdf"[^>]*umum\.pdf/g) || []).length, 2, 'lampiran WO ikut di tiap LHU');
   assert.strictEqual((r.body.match(/pdf\.min\.js/g) || []).length, 1, 'skrip pdf.js sekali saja');
+  // halaman lampiran PDF di dalam .mf-pdf tetap memutus halaman, agar coupon berikutnya tidak menyambung & terpotong
+  assert.ok(r.body.includes('body > .paper:last-child') && !/[^>] \.paper:last-child/.test(r.body), 'pemutus halaman hanya dilepas di halaman terakhir dokumen');
   // halaman (scope CSS) tidak bertabrakan antar coupon
   assert.ok(r.body.includes('pg0') && r.body.includes('pg1'));
   assert.strictEqual((await call('GET /work-orders/:id/lhu-print', { id: '1' }, null, { rows: '' })).status, 400);
