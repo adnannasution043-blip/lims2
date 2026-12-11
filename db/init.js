@@ -103,6 +103,8 @@ async function initSchema() {
     ALTER TABLE coupon_tests ADD COLUMN IF NOT EXISTS charpy_optional TEXT;
     ALTER TABLE coupon_tests ADD COLUMN IF NOT EXISTS hardness_spot TEXT;
     ALTER TABLE coupon_tests ADD COLUMN IF NOT EXISTS charpy_optional_label TEXT;
+    -- Baris Opsional/Lainnya tambahan (baris pertama tetap di charpy_optional_label/charpy_optional)
+    ALTER TABLE coupon_tests ADD COLUMN IF NOT EXISTS charpy_optionals JSONB DEFAULT '[]';
 
     CREATE TABLE IF NOT EXISTS test_items (
       id SERIAL PRIMARY KEY,

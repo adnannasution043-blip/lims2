@@ -221,7 +221,7 @@
       testing_purpose: '',
       note: '',
       charpy_temp: '', charpy_wm: '', charpy_bm: '', charpy_haz: '',
-      charpy_fl: '', charpy_fl2: '', charpy_optional_label: '', charpy_optional: '',
+      charpy_fl: '', charpy_fl2: '', charpy_optional_label: '', charpy_optional: '', charpy_optionals: [],
       hardness_spot: '',
       test_items: TEST_TYPES.map(name => ({ test_name: name, checked: false, qty: '', method: '' })),
       other_tests: []
@@ -1422,6 +1422,24 @@
         renderCouponRows();
       }));
 
+    // Baris Opsional/Lainnya Charpy tambahan (baris pertama tetap di charpy_optional_label/charpy_optional)
+    wrap.querySelectorAll('[data-add-charpy-opt]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        const rowIdx = btn.dataset.addCharpyOpt;
+        const row = state.couponRows[Number(rowIdx)];
+        row.charpy_optionals = [...charpyOptList(row), { label: '', value: '' }];
+        renderCouponRows();
+        const added = wrap.querySelectorAll(`[data-row="${rowIdx}"][data-charpy-opt-field="label"]`);
+        if (added.length) added[added.length - 1].focus();
+      }));
+    wrap.querySelectorAll('[data-del-charpy-opt]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        const [rowIdx, oi] = btn.dataset.delCharpyOpt.split(':').map(Number);
+        const row = state.couponRows[rowIdx];
+        row.charpy_optionals = charpyOptList(row).filter((_, i) => i !== oi);
+        renderCouponRows();
+      }));
+
     wrap.querySelectorAll('[data-add-other]').forEach(btn =>
       btn.addEventListener('click', () => {
         state.couponRows[Number(btn.dataset.addOther)].other_tests.push({ test_name: '', qty: '', method: '' });
@@ -1434,6 +1452,11 @@
         state.couponRows[rowIdx].other_tests.splice(otherIdx, 1);
         renderCouponRows();
       }));
+  }
+
+  // Baris Opsional/Lainnya Charpy tambahan milik satu coupon (selalu array, aman untuk data lama)
+  function charpyOptList(row) {
+    return (Array.isArray(row.charpy_optionals) ? row.charpy_optionals : []).map(o => ({ label: (o && o.label) || '', value: (o && o.value) || '' }));
   }
 
   function couponRowHtml(row, idx) {
@@ -1463,6 +1486,8 @@
               <span>FL</span><input type="text" data-row="${idx}" data-charpy="charpy_fl" value="${esc(row.charpy_fl)}">
               <span>FL+2</span><input type="text" data-row="${idx}" data-charpy="charpy_fl2" value="${esc(row.charpy_fl2)}">
               <input type="text" class="charpy-optional-label" data-row="${idx}" data-charpy="charpy_optional_label" value="${esc(row.charpy_optional_label)}" placeholder="Opsional/Lainnya"><input type="text" data-row="${idx}" data-charpy="charpy_optional" value="${esc(row.charpy_optional)}">
+              ${charpyOptList(row).map((o, oi) => `<span class="charpy-opt-extra"><input type="text" class="charpy-optional-label" data-row="${idx}" data-charpy-opt="${oi}" data-charpy-opt-field="label" value="${esc(o.label)}" placeholder="Opsional/Lainnya"><input type="text" data-row="${idx}" data-charpy-opt="${oi}" data-charpy-opt-field="value" value="${esc(o.value)}"><button type="button" class="charpy-opt-del" data-del-charpy-opt="${idx}:${oi}" title="Hapus baris ini" aria-label="Hapus baris">&times;</button></span>`).join('')}
+              <button type="button" class="btn btn-sm charpy-opt-add" data-add-charpy-opt="${idx}" title="Tambah baris Opsional/Lainnya">+ baris</button>
             </div>
           </td>
         </tr>` : ''}
@@ -1662,6 +1687,9 @@
       row[t.dataset.field] = t.value;
     } else if (t.dataset.charpy) {
       row[t.dataset.charpy] = t.value;
+    } else if (t.dataset.charpyOpt !== undefined) {
+      row.charpy_optionals = charpyOptList(row);
+      row.charpy_optionals[Number(t.dataset.charpyOpt)][t.dataset.charpyOptField] = t.value;
     } else if (t.dataset.item !== undefined) {
       const item = row.test_items[Number(t.dataset.item)];
       if (t.dataset.itemField === 'checked') item.checked = t.checked;
@@ -1894,7 +1922,8 @@
       const parts = [];
       if (row.charpy_temp) parts.push(`Suhu ${row.charpy_temp}`);
       [['WM', row.charpy_wm], ['BM', row.charpy_bm], ['HAZ', row.charpy_haz], ['FL', row.charpy_fl],
-        ['FL+2', row.charpy_fl2], [row.charpy_optional_label || 'Opsional', row.charpy_optional]]
+        ['FL+2', row.charpy_fl2], [row.charpy_optional_label || 'Opsional', row.charpy_optional],
+        ...charpyOptList(row).map(o => [o.label || 'Opsional', o.value])]
         .forEach(([label, value]) => { if (value) parts.push(`${label} ${value}`); });
       return parts.join(' · ');
     }
