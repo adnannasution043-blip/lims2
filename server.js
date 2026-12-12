@@ -33,6 +33,8 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+// Halaman tanpa <link rel=icon> (cetak LHU, verifikasi QR) meminta /favicon.ico: kirim ikon PNG yang sama
+app.get('/favicon.ico', (req, res) => res.type('png').sendFile(path.join(__dirname, 'public', 'favicon.png'), { maxAge: '7d' }));
 
 // API integrasi dengan aplikasi Administrasi & Keuangan: memakai token bersama (INTEGRATION_TOKEN), bukan sesi login,
 // jadi dipasang sebelum middleware login (lihat lib/integration.js).
