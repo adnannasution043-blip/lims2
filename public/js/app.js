@@ -275,14 +275,14 @@
   const EYE_OFF_ICON = EYE_SVG('<path d="M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.4 6.4C3.9 8 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.7 9.7 0 0 0 4.6-1.1"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/>');
 
   // Ilustrasi panel kiri halaman login (tema teknis lab: Testing Report, kurva tegangan-regangan, spesimen tarik, dial kekerasan)
-  const LOGIN_ART = `<svg viewBox="0 0 560 420" role="img" xmlns="http://www.w3.org/2000/svg">
+  const LOGIN_ART = `<svg viewBox="24 30 516 384" role="img" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="laMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset=".45" stop-color="#b9c3d1"/><stop offset=".55" stop-color="#9aa6b8"/><stop offset="1" stop-color="#d9dfe8"/></linearGradient>
       <linearGradient id="laBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b7fd1"/><stop offset="1" stop-color="#2b4c9b"/></linearGradient>
       <filter id="laSh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#06163a" flood-opacity=".35"/></filter>
     </defs>
     <circle cx="290" cy="215" r="190" fill="#ffffff" opacity=".05"/>
-    <!-- Testing Report -->
+    <!-- Testing Report --><g class="la-f la-f1">
     <g transform="rotate(-8 170 230)" filter="url(#laSh)">
       <rect x="70" y="80" width="210" height="280" rx="12" fill="#fff"/>
       <path d="M70 92a12 12 0 0 1 12-12h186a12 12 0 0 1 12 12v40H70z" fill="#173a86"/>
@@ -295,7 +295,8 @@
       <g transform="rotate(-14 200 322)"><rect x="150" y="306" width="104" height="32" rx="6" fill="none" stroke="#2f9e6b" stroke-width="3"/>
         <text x="202" y="328" text-anchor="middle" fill="#2f9e6b" font-family="Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="2">ACCEPTED</text></g>
     </g>
-    <!-- kurva tegangan-regangan -->
+    </g>
+    <!-- kurva tegangan-regangan --><g class="la-f la-f2">
     <g transform="rotate(4 400 140)" filter="url(#laSh)">
       <rect x="300" y="40" width="200" height="150" rx="12" fill="#fff"/>
       <text x="318" y="66" fill="#173a86" font-family="Arial,sans-serif" font-size="13" font-weight="700">Tensile Test</text>
@@ -306,14 +307,16 @@
       <circle cx="470" cy="142" r="4.5" fill="#fff" stroke="#b3001b" stroke-width="2.5"/>
       <circle cx="404" cy="98" r="3.5" fill="#b3001b"/>
     </g>
-    <!-- notifikasi -->
+    </g>
+    <!-- notifikasi --><g class="la-f la-f3">
     <g filter="url(#laSh)">
       <rect x="250" y="228" width="196" height="58" rx="12" fill="#fff"/>
       <circle cx="276" cy="257" r="13" fill="#e3f4ec"/><path d="m270 257 4.5 4.5 8-8.5" fill="none" stroke="#2f9e6b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="298" y="252" fill="#173a86" font-family="Arial,sans-serif" font-size="12" font-weight="700">Hasil uji tervalidasi</text>
       <text x="298" y="268" fill="#8a94a8" font-family="Arial,sans-serif" font-size="9.5">LHU siap diterbitkan</text>
     </g>
-    <!-- dial kekerasan -->
+    </g>
+    <!-- dial kekerasan --><g class="la-f la-f4">
     <g filter="url(#laSh)">
       <circle cx="470" cy="330" r="54" fill="#1d2b4f"/>
       <circle cx="470" cy="330" r="44" fill="#fff"/>
@@ -322,11 +325,12 @@
       <path d="M470 330 L488 304" stroke="#b3001b" stroke-width="3.5" stroke-linecap="round"/><circle cx="470" cy="330" r="5" fill="#1d2b4f"/>
       <text x="470" y="360" text-anchor="middle" fill="#173a86" font-family="Arial,sans-serif" font-size="12" font-weight="800">245 HV</text>
     </g>
-    <!-- spesimen tarik (dog-bone) -->
+    </g>
+    <!-- spesimen tarik (dog-bone) --><g class="la-f la-f5">
     <g transform="rotate(-6 150 375)" filter="url(#laSh)">
       <path d="M40 352h62c10 0 14 10 24 10h70c10 0 14-10 24-10h62v46h-62c-10 0-14-10-24-10h-70c-10 0-14 10-24 10H40z" fill="url(#laMetal)" stroke="#8592a6" stroke-width="1.5"/>
       <path d="M140 362v26M180 362v26" stroke="#b3001b" stroke-width="2" stroke-dasharray="3 3"/>
-    </g>
+    </g></g>
   </svg>`;
 
   // Ikon mata di dalam kolom kata sandi (login & Manajemen User)

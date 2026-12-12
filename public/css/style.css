@@ -1886,9 +1886,10 @@ table.master-table tr:hover .row-icons { opacity: 1; }
   -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%); mask-image: linear-gradient(180deg, #000 0%, transparent 75%); }
 .login-badge { position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08); font-size: 12.5px; font-weight: 600; letter-spacing: .1px; }
-.login-art { position: relative; margin: 10px -6px 4px; }
-.login-art svg { display: block; width: 100%; height: auto; }
-.login-hero h2 { position: relative; margin: 6px 0 8px; font-size: 25px; line-height: 1.25; font-weight: 700; color: #fff; }
+.login-art { position: relative; margin: 14px 0 6px; display: flex; justify-content: center; }
+/* tinggi ilustrasi dibatasi agar seluruh kartu login muat satu layar tanpa scroll */
+.login-art svg { display: block; width: 100%; height: auto; max-height: min(44vh, 400px); }
+.login-hero h2 { position: relative; margin: 6px 0 8px; font-size: clamp(20px, 2.6vh, 25px); line-height: 1.25; font-weight: 700; color: #fff; }
 .login-hero p { position: relative; margin: 0; max-width: 480px; font-size: 13.5px; line-height: 1.6; color: rgba(255, 255, 255, .78); }
 .login-feats { position: relative; list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: rgba(255, 255, 255, .92); }
 .login-feats li { display: inline-flex; align-items: center; gap: 7px; }
@@ -1908,6 +1909,14 @@ table.master-table tr:hover .row-icons { opacity: 1; }
   height: 46px; padding-left: 42px; border-radius: 10px; font-size: 14.5px; background: #fbfbfd; transition: border-color .15s, box-shadow .15s, background .15s; }
 .login-card .login-in input:focus { background: #fff; border-color: var(--navy); box-shadow: 0 0 0 4px rgba(14, 50, 112, .12); outline: none; }
 .login-copy { margin: 6px 0 0; text-align: center; font-size: 11.5px; color: #9aa3b5; }
+@media (max-height: 720px) and (min-width: 861px) {
+  .login-hero { padding: 22px 32px 24px; }
+  .login-hero p { font-size: 12.5px; }
+  .login-feats { margin-top: 10px; font-size: 12px; }
+  .login-card { padding: 30px 44px 22px; }
+  .login-logo { margin-bottom: 14px; }
+  .login-sub { margin-bottom: 16px; }
+}
 @media (max-width: 860px) {
   .login-shell { grid-template-columns: minmax(0, 1fr); max-width: 440px; }
   .login-hero { display: none; }
@@ -2210,3 +2219,14 @@ table .ss { min-width: 98px; }
 .tsys-preview { margin: 8px 0 0; padding: 8px 10px; background: var(--surface-2, #f6f7fb); border: 1px dashed var(--border-strong); border-radius: 6px;
   font: 12px/1.5 Calibri, Carlito, Arial, sans-serif; white-space: pre-wrap; color: var(--navy); }
 .tsys-preview[hidden] { display: none; }
+
+/* Objek ilustrasi login melayang naik-turun pelan (tiap objek beda tempo & arah) */
+.login-art .la-f { transform-box: fill-box; transform-origin: center; animation: laFloat 6s ease-in-out infinite; }
+.login-art .la-f2 { animation-duration: 5.2s; animation-delay: -1.4s; }
+.login-art .la-f3 { animation-name: laFloatSm; animation-duration: 4.6s; animation-delay: -2.2s; }
+.login-art .la-f4 { animation-name: laSway; animation-duration: 5.6s; animation-delay: -0.8s; }
+.login-art .la-f5 { animation-duration: 6.8s; animation-delay: -3s; }
+@keyframes laFloat { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-9px) rotate(-0.8deg); } }
+@keyframes laFloatSm { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes laSway { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .login-art .la-f { animation: none; } }
