@@ -2164,3 +2164,13 @@ table .ss { min-width: 98px; }
 .rf-skel { display: block; height: 160px; border-radius: 8px; }
 .dc-pop { padding: 4px; }
 .dc-pop .dc-label { color: var(--text-muted); font-size: 12px; }
+
+/* Remarks otomatis Tensile (Material Manufactured by + TS/YS Ratio) */
+.tsys-wrap[hidden] { display: none; }
+.tsys-opts { display: flex; flex-direction: column; gap: 6px; }
+.tsys-opts .chk { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; }
+.tsys-opts input[type="text"] { max-width: 520px; margin-left: 22px; }
+.tsys-opts input[type="text"][hidden] { display: none; }
+.tsys-preview { margin: 8px 0 0; padding: 8px 10px; background: var(--surface-2, #f6f7fb); border: 1px dashed var(--border-strong); border-radius: 6px;
+  font: 12px/1.5 Calibri, Carlito, Arial, sans-serif; white-space: pre-wrap; color: var(--navy); }
+.tsys-preview[hidden] { display: none; }

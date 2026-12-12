@@ -3860,6 +3860,55 @@
   function rerenderTestReportRows() {
     document.getElementById('testReportRowsWrap').innerHTML = testReportRowsHtml();
     bindTestReportRowEvents();
+    refreshTsys();
+  }
+
+  // ---- Remarks otomatis Tensile (BjTS/BjTP dll.): Material Manufactured by + TS/YS Ratio ----
+  // Hanya untuk form yang punya kolom Yield & Tensile strength. Rasio = Tensile ÷ Yield per spesimen, 2 desimal dipotong
+  // (bukan dibulatkan); hitungan sama dengan server (lib/testReportTemplatePrint.js tsysRemarkLines).
+  function tsysRatio(ts, ys) {
+    const n = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(x) && String(v).trim() !== '' ? x : null; };
+    const t = n(ts), y = n(ys);
+    if (t === null || y === null || y <= 0) return '-';
+    return (Math.floor((t / y) * 100 + 1e-9) / 100).toFixed(2);
+  }
+  function tsysLines(f, rows) {
+    const lines = [];
+    if (f.tsys_mfr_on) lines.push(('Material Manufactured by ' + String(f.tsys_mfr || '').trim()).trim());
+    if (f.tsys_ratio_on) {
+      const list = (rows || []).filter(row => row && row.kind !== 'Proof Load');
+      if (list.length <= 1) lines.push('TS/YS Ratio : ' + tsysRatio((list[0] || {}).tensile, (list[0] || {}).yield));
+      else lines.push('TS/YS Ratio :', ...list.map((row, i) => `TS-${i + 1} : ${tsysRatio(row.tensile, row.yield)}`));
+    }
+    return lines;
+  }
+  function tsysFieldHtml(r) {
+    const f = r.fields || {};
+    return `<div class="field full tsys-wrap" id="tsysWrap">
+      <label>Remarks otomatis <span class="en">dicentang = tercetak di baris teratas Remarks; catatan yang diketik di bawah tetap ikut</span></label>
+      <div class="tsys-opts">
+        <label class="chk"><input type="checkbox" name="field_tsys_mfr_on" value="1" ${f.tsys_mfr_on ? 'checked' : ''}> Material Manufactured by</label>
+        <input type="text" name="field_tsys_mfr" id="tsysMfr" value="${esc(f.tsys_mfr)}" placeholder="Nama perusahaan manufaktur, mis. PT Baja Perkasa Sentosa">
+        <label class="chk"><input type="checkbox" name="field_tsys_ratio_on" value="1" ${f.tsys_ratio_on ? 'checked' : ''}> TS/YS Ratio <span class="en">Tensile ÷ Yield per spesimen, 2 desimal tanpa pembulatan</span></label>
+      </div>
+      <pre class="tsys-preview" id="tsysPreview"></pre>
+    </div>`;
+  }
+  function refreshTsys() {
+    const wrap = document.getElementById('tsysWrap');
+    const r = state.testReport;
+    if (!wrap || !r || !r.template_tn) return;
+    const sel = document.getElementById('testReportTemplate');
+    const info = r.template_tn[(sel && sel.value) || r.template] || { cols: [] };
+    const keys = info.cols.map(c => c.key);
+    wrap.hidden = !(keys.includes('yield') && keys.includes('tensile'));
+    const val = n => { const el = wrap.querySelector(`[name="${n}"]`); return el.type === 'checkbox' ? el.checked : el.value; };
+    const f = { tsys_mfr_on: val('field_tsys_mfr_on'), tsys_mfr: val('field_tsys_mfr'), tsys_ratio_on: val('field_tsys_ratio_on') };
+    document.getElementById('tsysMfr').hidden = !f.tsys_mfr_on;
+    const lines = tsysLines(f, state.testReportRows);
+    const pre = document.getElementById('tsysPreview');
+    pre.hidden = !lines.length;
+    pre.textContent = lines.join('\n');
   }
 
   // Foto makro per baris (slot "<template>/s<n>"): unggah/hapus langsung ke server, di luar tombol Simpan.
@@ -5347,6 +5396,7 @@
               <button type="button" class="btn btn-sm" id="btnAddWitness" style="align-self:flex-start;margin-top:4px;">+ Tambah saksi</button>
               <input type="hidden" name="witnessed_by" id="witnessedByValue" value="${esc(r.witnessed_by)}"></div>
             <div class="field"><label>Test Conducted by</label><input type="text" name="test_conducted_by" value="${esc(r.test_conducted_by) || esc(r.testing_pic)}"></div>
+            ${r.template_tn ? tsysFieldHtml(r) : ''}
             <div class="field full"><label>Remarks <span class="en">bila kosong terisi dari Note coupon di Permintaan Uji</span></label><textarea name="remarks">${esc(r.remarks)}</textarea></div>
             ${specMetaHtml(r)}
           </div>
@@ -5415,6 +5465,12 @@
     bindTestReportFerriteEvents();
     bindTestReportHardEvents();
     bindTestReportCorrEvents();
+    // pratinjau Remarks otomatis Tensile ikut berubah saat ceklist, nama manufaktur, atau Yield/Tensile diubah
+    const trForm = document.getElementById('testReportForm');
+    if (trForm && document.getElementById('tsysWrap')) {
+      ['input', 'change'].forEach(ev => trForm.addEventListener(ev, refreshTsys));
+      refreshTsys();
+    }
 
     // Ganti varian form (Weld <-> Material): observasi bawaan ikut berganti selama belum diubah manual.
     const tplSel = document.getElementById('testReportTemplate');
