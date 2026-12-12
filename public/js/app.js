@@ -274,6 +274,61 @@
   const EYE_ICON = EYE_SVG('<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>');
   const EYE_OFF_ICON = EYE_SVG('<path d="M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.4 6.4C3.9 8 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.7 9.7 0 0 0 4.6-1.1"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/>');
 
+  // Ilustrasi panel kiri halaman login (tema teknis lab: Testing Report, kurva tegangan-regangan, spesimen tarik, dial kekerasan)
+  const LOGIN_ART = `<svg viewBox="0 0 560 420" role="img" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="laMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset=".45" stop-color="#b9c3d1"/><stop offset=".55" stop-color="#9aa6b8"/><stop offset="1" stop-color="#d9dfe8"/></linearGradient>
+      <linearGradient id="laBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b7fd1"/><stop offset="1" stop-color="#2b4c9b"/></linearGradient>
+      <filter id="laSh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#06163a" flood-opacity=".35"/></filter>
+    </defs>
+    <circle cx="290" cy="215" r="190" fill="#ffffff" opacity=".05"/>
+    <!-- Testing Report -->
+    <g transform="rotate(-8 170 230)" filter="url(#laSh)">
+      <rect x="70" y="80" width="210" height="280" rx="12" fill="#fff"/>
+      <path d="M70 92a12 12 0 0 1 12-12h186a12 12 0 0 1 12 12v40H70z" fill="#173a86"/>
+      <text x="92" y="114" fill="#fff" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="2">TESTING REPORT</text>
+      <rect x="92" y="150" width="70" height="6" rx="3" fill="#b8c6ea"/><rect x="92" y="164" width="120" height="6" rx="3" fill="#dfe5f2"/>
+      <g fill="#e8ecf5"><rect x="92" y="190" width="166" height="16" rx="3"/><rect x="92" y="212" width="166" height="10" rx="2"/><rect x="92" y="228" width="166" height="10" rx="2"/><rect x="92" y="244" width="166" height="10" rx="2"/></g>
+      <g fill="#c9d3ea"><rect x="96" y="194" width="40" height="8" rx="2"/><rect x="150" y="194" width="40" height="8" rx="2"/><rect x="204" y="194" width="44" height="8" rx="2"/></g>
+      <rect x="92" y="300" width="64" height="6" rx="3" fill="#2b4c9b"/>
+      <rect x="196" y="296" width="62" height="5" rx="2.5" fill="#b3001b"/>
+      <g transform="rotate(-14 200 322)"><rect x="150" y="306" width="104" height="32" rx="6" fill="none" stroke="#2f9e6b" stroke-width="3"/>
+        <text x="202" y="328" text-anchor="middle" fill="#2f9e6b" font-family="Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="2">ACCEPTED</text></g>
+    </g>
+    <!-- kurva tegangan-regangan -->
+    <g transform="rotate(4 400 140)" filter="url(#laSh)">
+      <rect x="300" y="40" width="200" height="150" rx="12" fill="#fff"/>
+      <text x="318" y="66" fill="#173a86" font-family="Arial,sans-serif" font-size="13" font-weight="700">Tensile Test</text>
+      <text x="318" y="81" fill="#8a94a8" font-family="Arial,sans-serif" font-size="9">Kurva tegangan &#8211; regangan</text>
+      <path d="M322 170h160M322 170V96" stroke="#d5dbe6" stroke-width="1.5"/>
+      <g stroke="#eef1f6" stroke-width="1"><path d="M322 150h160M322 130h160M322 110h160"/></g>
+      <path d="M324 168 L340 116 C344 104 352 100 366 99 C392 97 420 98 442 104 C456 108 464 120 470 142" fill="none" stroke="#2b4c9b" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="470" cy="142" r="4.5" fill="#fff" stroke="#b3001b" stroke-width="2.5"/>
+      <circle cx="404" cy="98" r="3.5" fill="#b3001b"/>
+    </g>
+    <!-- notifikasi -->
+    <g filter="url(#laSh)">
+      <rect x="250" y="228" width="196" height="58" rx="12" fill="#fff"/>
+      <circle cx="276" cy="257" r="13" fill="#e3f4ec"/><path d="m270 257 4.5 4.5 8-8.5" fill="none" stroke="#2f9e6b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="298" y="252" fill="#173a86" font-family="Arial,sans-serif" font-size="12" font-weight="700">Hasil uji tervalidasi</text>
+      <text x="298" y="268" fill="#8a94a8" font-family="Arial,sans-serif" font-size="9.5">LHU siap diterbitkan</text>
+    </g>
+    <!-- dial kekerasan -->
+    <g filter="url(#laSh)">
+      <circle cx="470" cy="330" r="54" fill="#1d2b4f"/>
+      <circle cx="470" cy="330" r="44" fill="#fff"/>
+      <path d="M440 352a36 36 0 1 1 60 0" fill="none" stroke="#e1e6f0" stroke-width="6" stroke-linecap="round"/>
+      <path d="M440 352a36 36 0 0 1 44-55" fill="none" stroke="url(#laBar)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M470 330 L488 304" stroke="#b3001b" stroke-width="3.5" stroke-linecap="round"/><circle cx="470" cy="330" r="5" fill="#1d2b4f"/>
+      <text x="470" y="360" text-anchor="middle" fill="#173a86" font-family="Arial,sans-serif" font-size="12" font-weight="800">245 HV</text>
+    </g>
+    <!-- spesimen tarik (dog-bone) -->
+    <g transform="rotate(-6 150 375)" filter="url(#laSh)">
+      <path d="M40 352h62c10 0 14 10 24 10h70c10 0 14-10 24-10h62v46h-62c-10 0-14-10-24-10h-70c-10 0-14 10-24 10H40z" fill="url(#laMetal)" stroke="#8592a6" stroke-width="1.5"/>
+      <path d="M140 362v26M180 362v26" stroke="#b3001b" stroke-width="2" stroke-dasharray="3 3"/>
+    </g>
+  </svg>`;
+
   // Ikon mata di dalam kolom kata sandi (login & Manajemen User)
   function setPasswordShown(input, eye, show) {
     input.type = show ? 'text' : 'password';
@@ -290,19 +345,36 @@
     const el = document.createElement('div');
     el.id = 'loginScreen';
     el.className = 'login-screen';
-    el.innerHTML = `<form class="login-card" id="loginForm">
+    const ok = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-4.9"/></svg>';
+    el.innerHTML = `<div class="login-shell">
+      <aside class="login-hero" aria-hidden="true">
+        <span class="login-badge"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>DETECH &middot; Laboratory Information System</span>
+        <div class="login-art">${LOGIN_ART}</div>
+        <h2>Permintaan uji, pengujian, dan LHU dalam satu tempat.</h2>
+        <p>Penerimaan sampel, preparation, pengujian di lab, hingga review &amp; penerbitan Laporan Hasil Uji.</p>
+        <ul class="login-feats">
+          <li>${ok}Form report sesuai standar lab</li>
+          <li>${ok}Import hasil dari mesin uji</li>
+          <li>${ok}Verifikasi keaslian LHU dengan QR</li>
+        </ul>
+      </aside>
+      <form class="login-card" id="loginForm">
         <img class="login-logo" src="img/detech-logo.png" alt="DETECH Material Testing Laboratory">
-        <h1>Masuk</h1>
-        <p class="login-sub">Silakan login untuk memakai DETECH LIMS</p>
+        <h1>Selamat datang</h1>
+        <p class="login-sub">Masuk ke DETECH LIMS dengan akun Anda.</p>
         <p class="login-msg" id="loginMsg" role="alert" ${message ? '' : 'hidden'}>${esc(message || '')}</p>
         <div class="field"><label for="loginUser">Username</label>
-          <input type="text" id="loginUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+          <div class="login-in"><svg class="login-ico" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></svg>
+          <input type="text" id="loginUser" name="username" placeholder="mis. admin" autocomplete="username" autocapitalize="none" spellcheck="false" required></div></div>
         <div class="field"><label for="loginPass">Kata sandi</label>
-          <div class="login-pw pw-field"><input type="password" id="loginPass" name="password" autocomplete="current-password" required>
+          <div class="login-in login-pw pw-field"><svg class="login-ico" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9M16 7l2.5 2.5M18.5 4.5 21 7"/></svg>
+            <input type="password" id="loginPass" name="password" placeholder="••••••••" autocomplete="current-password" required>
             <button type="button" class="login-eye" id="loginShow" title="Tampilkan kata sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">${EYE_ICON}</button></div></div>
         <button type="submit" class="btn btn-primary login-btn" id="loginBtn">Masuk</button>
         <p class="login-foot">Lupa kata sandi? Hubungi Administrator.</p>
-      </form>`;
+        <p class="login-copy">&copy; ${new Date().getFullYear()} PT DETECH Profesional Indonesia</p>
+      </form>
+    </div>`;
     document.body.appendChild(el);
     const msg = document.getElementById('loginMsg'), btn = document.getElementById('loginBtn');
     const pass = document.getElementById('loginPass'), user = document.getElementById('loginUser');

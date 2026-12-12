@@ -1872,25 +1872,61 @@ table.master-table tr:hover .row-icons { opacity: 1; }
   background: radial-gradient(1200px 600px at 15% 10%, #e8eefb 0%, transparent 60%), radial-gradient(900px 500px at 90% 95%, #fbeaea 0%, transparent 55%), var(--bg);
   overflow-y: auto;
 }
-.login-card {
-  width: min(400px, 100%); background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 30px 30px 24px;
-  box-shadow: 0 20px 50px rgba(14, 50, 112, .12);
+/* Dua panel: ilustrasi teknis (kiri) + form (kanan); di layar sempit hanya form */
+.login-shell {
+  width: min(1060px, 100%); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: #fff; border-radius: 22px; overflow: hidden;
+  box-shadow: 0 30px 70px rgba(14, 50, 112, .16), 0 2px 6px rgba(14, 50, 112, .06);
 }
-.login-logo { display: block; height: auto; max-height: 56px; width: auto; max-width: 100%; margin: 0 auto 14px; }
-.login-card h1 { font-size: 22px; color: var(--navy); margin: 0; text-align: center; }
-.login-sub { margin: 4px 0 18px; text-align: center; color: var(--text-muted); font-size: 13.5px; }
-.login-card .field { margin-bottom: 14px; }
+.login-hero {
+  position: relative; display: flex; flex-direction: column; padding: 30px 36px 32px; color: #fff; overflow: hidden;
+  background: radial-gradient(520px 340px at 100% 0%, rgba(170, 0, 0, .45), transparent 70%), linear-gradient(160deg, #173a86 0%, #13306f 55%, #2a2a62 100%);
+}
+.login-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background-image: radial-gradient(rgba(255, 255, 255, .22) 1px, transparent 1px); background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%); mask-image: linear-gradient(180deg, #000 0%, transparent 75%); }
+.login-badge { position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08); font-size: 12.5px; font-weight: 600; letter-spacing: .1px; }
+.login-art { position: relative; margin: 10px -6px 4px; }
+.login-art svg { display: block; width: 100%; height: auto; }
+.login-hero h2 { position: relative; margin: 6px 0 8px; font-size: 25px; line-height: 1.25; font-weight: 700; color: #fff; }
+.login-hero p { position: relative; margin: 0; max-width: 480px; font-size: 13.5px; line-height: 1.6; color: rgba(255, 255, 255, .78); }
+.login-feats { position: relative; list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: rgba(255, 255, 255, .92); }
+.login-feats li { display: inline-flex; align-items: center; gap: 7px; }
+.login-feats svg { color: #6fd3a3; flex-shrink: 0; }
+.login-card {
+  display: flex; flex-direction: column; justify-content: center; background: #fff; padding: 44px 48px 30px;
+}
+.login-logo { display: block; height: auto; max-height: 50px; width: auto; max-width: 220px; margin: 0 0 22px; }
+.login-card h1 { font-size: 28px; line-height: 1.2; color: var(--navy); margin: 0; font-weight: 700; }
+.login-sub { margin: 6px 0 24px; color: var(--text-muted); font-size: 14px; }
+.login-card .field { margin-bottom: 16px; }
+.login-card .field label { font-size: 12.5px; font-weight: 600; color: #3b4660; margin-bottom: 6px; }
 .login-card .field input { width: 100%; box-sizing: border-box; }
+.login-in { position: relative; }
+.login-in .login-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #7c879c; pointer-events: none; }
+.login-card .login-in input, .login-card .login-in input[type="password"], .login-card .login-in input[type="text"] {
+  height: 46px; padding-left: 42px; border-radius: 10px; font-size: 14.5px; background: #fbfbfd; transition: border-color .15s, box-shadow .15s, background .15s; }
+.login-card .login-in input:focus { background: #fff; border-color: var(--navy); box-shadow: 0 0 0 4px rgba(14, 50, 112, .12); outline: none; }
+.login-copy { margin: 6px 0 0; text-align: center; font-size: 11.5px; color: #9aa3b5; }
+@media (max-width: 860px) {
+  .login-shell { grid-template-columns: minmax(0, 1fr); max-width: 440px; }
+  .login-hero { display: none; }
+  .login-card { padding: 32px 26px 24px; }
+  .login-logo { margin: 0 auto 18px; }
+  .login-card h1, .login-sub { text-align: center; }
+  .login-card h1 { font-size: 24px; }
+}
 /* Ikon mata di dalam kolom kata sandi; lebar kolom sama dengan kolom Username */
 .login-pw { position: relative; }
 .login-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 34px; height: 34px; display: inline-flex;
   align-items: center; justify-content: center; border: none; background: transparent; color: var(--text-muted); border-radius: 6px; cursor: pointer; padding: 0; }
 .login-eye:hover { color: var(--navy); background: rgba(14, 50, 112, .07); }
 .login-eye:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
-.login-btn { width: 100%; margin-top: 4px; padding: 11px 14px; font-size: 14.5px; justify-content: center; }
+.login-btn { width: 100%; margin-top: 8px; height: 48px; padding: 0 14px; font-size: 15px; font-weight: 700; border-radius: 10px; justify-content: center; background: var(--navy); border-color: var(--navy); box-shadow: 0 10px 22px rgba(14, 50, 112, .25); }
+.login-btn:hover:not(:disabled) { background: #0b2a5e; border-color: #0b2a5e; }
 .login-msg { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--danger-bg); color: var(--danger); font-size: 13px; line-height: 1.45; }
 .login-msg[hidden] { display: none; }
-.login-foot { margin: 16px 0 0; text-align: center; font-size: 12px; color: var(--text-muted); }
+.login-foot { margin: 22px 0 0; text-align: center; font-size: 12px; color: var(--text-muted); }
 
 /* ---------- Kartu akun di sidebar ---------- */
 .nav-user {
