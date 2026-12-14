@@ -7562,6 +7562,16 @@
     hic: [['width', 'Width'], ['thickness', 'Thickness'], ['length', 'Length']]
   };
   const SPECIMEN_SHAPE_LABELS = { flat: 'Flat', round: 'Round' };
+  // Pengujian tanpa form ukur resmi (Hardness, Macro, Micro, Chemical, dst.): cukup checklist per spesimen (klien 2026-12-14).
+  // Sheet lama yang sudah berisi ukuran Length/Width/Thickness tetap tampil dengan tabel ukur lamanya.
+  const GENERAL_CHECKS = [
+    ['chk_marking', 'Marking / identitas sesuai'],
+    ['chk_qty', 'Jumlah sesuai'],
+    ['chk_condition', 'Kondisi fisik baik (tidak cacat / korosi)'],
+    ['chk_surface', 'Permukaan / preparasi siap uji']
+  ];
+  const generalLegacy = rows => (rows || []).some(r => ['length', 'width', 'thickness']
+    .some(k => String(((r || {}).measurements || {})[k + '_code'] || '').trim() || String(((r || {}).measurements || {})[k + '_actual'] || '').trim()));
   const SPECIMEN_LOCATIONS = ['Base Metal', 'Weld Metal', 'HAZ', 'Fusion Line', 'Fusion Line +2', 'Fusion Line +5'];
 
   function couponRowLabel(row) {
@@ -7607,10 +7617,7 @@
     if (category === 'general') {
       return {
         marking_specimen: defaultMarking, type_lt: 'L', accepted: 'Y',
-        measurements: {
-          length_code: '', length_actual: '', width_code: '', width_actual: '',
-          thickness_code: '', thickness_actual: '', note: ''
-        }
+        measurements: { chk_marking: false, chk_qty: false, chk_condition: false, chk_surface: false, note: '' }
       };
     }
     return {
@@ -7739,6 +7746,17 @@
     </tr>`;
   }
 
+  function generalCheckRowHtml(row, idx) {
+    const m = row.measurements || {};
+    return `<tr>
+      <td><input type="text" data-srow="${idx}" data-sfield="marking_specimen" value="${esc(row.marking_specimen)}" style="width:110px;" placeholder="Marking Specimen"></td>
+      ${GENERAL_CHECKS.map(([k, label]) => `<td class="chk-cell"><input type="checkbox" data-srow="${idx}" data-mfield="${k}" title="${esc(label)}" ${m[k] ? 'checked' : ''}></td>`).join('')}
+      <td>${ynSelectHtml(idx, row.accepted)}</td>
+      <td><input type="text" data-srow="${idx}" data-mfield="note" value="${esc(m.note)}" style="width:180px;" placeholder="Catatan"></td>
+      <td><button type="button" class="btn btn-sm btn-danger" data-sremove="${idx}">&#128465;</button></td>
+    </tr>`;
+  }
+
   function simpleDimsRowHtml(row, idx, category) {
     const m = row.measurements;
     const input = field => `<td><input type="text" data-srow="${idx}" data-mfield="${field}" value="${esc(m[field])}" style="width:52px;"></td>`;
@@ -7766,6 +7784,21 @@
           </thead>
           <tbody>${rows.map((r, i) => simpleDimsRowHtml(r, i, category)).join('')}</tbody>
         </table>`;
+    }
+    if (category === 'general' && !generalLegacy(rows)) {
+      const all = k => rows.length && rows.every(r => (r.measurements || {})[k]);
+      return `
+        <table class="test-items-table specimen-table spec-checklist">
+          <thead>
+            <tr>
+              <th>Marking Specimen</th>
+              ${GENERAL_CHECKS.map(([k, label]) => `<th class="chk-cell">${esc(label)}<br><label class="chk-all"><input type="checkbox" data-chk-all="${k}" ${all(k) ? 'checked' : ''}> semua</label></th>`).join('')}
+              <th>Accepted<br>Y/N</th><th>Catatan</th><th></th>
+            </tr>
+          </thead>
+          <tbody>${rows.map((r, i) => generalCheckRowHtml(r, i)).join('')}</tbody>
+        </table>
+        <p class="muted" style="margin-top:6px;">Centang poin yang sudah sesuai. Spesimen yang tidak sesuai: biarkan poinnya kosong, pilih Accepted N, dan tulis alasannya di Catatan.</p>`;
     }
     if (category === 'general') {
       return `
@@ -7850,6 +7883,7 @@
 
   function specDiagramCardHtml(insp) {
     if (!window.SpecimenDiagrams) return '';
+    if (insp.category === 'general' && !generalLegacy(state.specimenRows)) return '';   // checklist: tanpa gambar ukur
     const title = insp.category === 'general' && insp.test_name
       ? insp.test_name
       : `${SPECIMEN_CATEGORY_LABELS[insp.category] || ''}${insp.shape ? ' - ' + SPECIMEN_SHAPE_LABELS[insp.shape] : ''}`;
@@ -7948,6 +7982,12 @@
 
   function handleSpecimenInput(e) {
     const t = e.target;
+    if (t.dataset.chkAll) {   // checklist Umum: centang / kosongkan satu poin untuk semua spesimen
+      if (e.type !== 'change') return;
+      state.specimenRows.forEach(r => { r.measurements = { ...(r.measurements || {}), [t.dataset.chkAll]: t.checked }; });
+      rerenderSpecimenRows();
+      return;
+    }
     const rowIdx = t.dataset.srow;
     if (rowIdx === undefined) return;
     const row = state.specimenRows[Number(rowIdx)];

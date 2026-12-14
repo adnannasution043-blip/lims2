@@ -30,9 +30,9 @@ assert.deepStrictEqual(p, ['Spesimen T1: 3 Point Measurement']);
 p = specimenSheetProblems({ ...sheet, category: 'charpy' }, [{ marking_specimen: 'C1', accepted: 'Y', location: '', measurements: { length_actual: '55', width_actual: '10', thickness_actual: '10', v_notch_l: '27.5' } }]);
 assert.deepStrictEqual(p, ['Spesimen C1: Location, Center V-Notch']);
 
-// General: cukup satu ukuran Actual
+// General: sheet lama cukup satu ukuran Actual; sheet baru (checklist) minimal satu poin dicentang
 assert.deepStrictEqual(specimenSheetProblems({ ...sheet, category: 'general' }, [{ marking_specimen: 'H1', accepted: 'Y', measurements: { width_actual: '20' } }]), []);
-assert.deepStrictEqual(specimenSheetProblems({ ...sheet, category: 'general' }, [{ marking_specimen: 'H1', accepted: 'Y', measurements: {} }]), ['Spesimen H1: minimal satu ukuran Actual']);
+assert.deepStrictEqual(specimenSheetProblems({ ...sheet, category: 'general' }, [{ marking_specimen: 'H1', accepted: 'Y', measurements: {} }]), ['Spesimen H1: checklist (centang poin yang sesuai)']);
 
 // daftar panjang diringkas
 p = specimenSheetProblems(sheet, Array.from({ length: 10 }, () => ({ marking_specimen: '', measurements: {} })));

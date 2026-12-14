@@ -1571,6 +1571,9 @@ table.test-items-table input[type="text"] {
 .specimen-table td { text-align: center; }
 .specimen-table .pt-col { font-weight: 600; color: var(--text-muted); width: 20px; }
 .specimen-table input[type="text"] { padding: 4px 5px; font-size: 11.5px; text-align: center; }
+.spec-checklist th.chk-cell { white-space: normal; min-width: 110px; max-width: 150px; line-height: 1.3; vertical-align: bottom; }
+.spec-checklist .chk-all { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-weight: 500; color: var(--text-muted); cursor: pointer; }
+.spec-checklist td.chk-cell input[type="checkbox"], .spec-checklist .chk-all input { width: 18px; height: 18px; cursor: pointer; }
 .specimen-table select { padding: 4px; font-size: 11.5px; }
 .specimen-table input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent-dark); }
 
