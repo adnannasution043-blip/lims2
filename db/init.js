@@ -493,6 +493,8 @@ async function initSchema() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS witness_sessions_wo ON witness_sessions (work_order_id);
+    -- jenis pengujian yang disaksikan per coupon ("row|Nama Uji"); coupon tanpa entri di sini = semua jenis ujinya
+    ALTER TABLE witness_sessions ADD COLUMN IF NOT EXISTS test_keys JSONB NOT NULL DEFAULT '[]';
 
     -- Master Data > Acceptance Criteria: kalimat kriteria penerimaan per standar (Fillet Weld Break / Peel)
     CREATE TABLE IF NOT EXISTS acceptance_criteria_sets (

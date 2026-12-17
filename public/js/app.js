@@ -3284,13 +3284,33 @@
   function newWitnessSession(job) {
     return {
       id: null, ba_no: '', work_order_id: job.id, session_date: todayISODate(), session_time: '', place: WITNESS_DEFAULT_PLACE,
-      agenda: 'Witness Pengujian Material ' + (job.company || ''), coupon_rows: [], notes: '',
+      agenda: 'Witness Pengujian Material ' + (job.company || ''), coupon_rows: [], test_keys: [], notes: '',
       detech_signer: { ...WITNESS_DEFAULT_SIGNER, signature: '' }, attendees: [{ name: '', company: job.company || '', phone: '', email: '', signature: '' }]
     };
   }
 
-  function witnessJobHtml(job, rows) {
-    const shown = job.coupons.filter(c => !rows.length || rows.includes(c.row));
+  // Pilihan yang disaksikan per jenis pengujian (klien 2026-12-17). Disimpan sebagai coupon_rows (coupon yang
+  // disaksikan) + test_keys "row|Nama Uji" khusus coupon yang hanya sebagian jenis ujinya disaksikan; coupon tercentang
+  // tanpa test_keys = semua jenis ujinya; tidak ada yang dicentang sama sekali = semua coupon & semua jenis uji.
+  const wKey = (row, name) => row + '|' + name;
+  function wTestChecked(ed, c, t) {
+    if (!(ed.coupon_rows || []).includes(c.row) && !(ed.test_keys || []).some(k => k.startsWith(c.row + '|'))) return false;
+    const own = (ed.test_keys || []).filter(k => k.startsWith(c.row + '|'));
+    return !own.length || own.includes(wKey(c.row, t.test_name));
+  }
+  function wSetCoupon(ed, c, names) {
+    ed.test_keys = (ed.test_keys || []).filter(k => !k.startsWith(c.row + '|'));
+    ed.coupon_rows = (ed.coupon_rows || []).filter(r => r !== c.row);
+    if (!names.length) return;
+    ed.coupon_rows.push(c.row);
+    ed.coupon_rows.sort((a, b) => a - b);
+    if (names.length < c.tests.length) ed.test_keys.push(...names.map(n => wKey(c.row, n)));
+  }
+
+  function witnessJobHtml(job, ed, locked) {
+    const any = (ed.coupon_rows || []).length || (ed.test_keys || []).length;
+    const allOn = job.coupons.every(c => c.tests.every(t => wTestChecked(ed, c, t)));
+    const box = (c, t, i) => `<td class="witness-chk"><input type="checkbox" data-wtest="${c.row}:${i}" ${wTestChecked(ed, c, t) ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="Disaksikan: ${esc(c.label)} ${esc(t.test_name)}"></td>`;
     return `<div class="witness-job">
       <div class="witness-job-facts">
         <div><span>Job No.</span><b>${esc(job.job_number) || '-'}</b></div>
@@ -3300,11 +3320,13 @@
         <div><span>Project Name</span><b>${esc(job.project_name) || '-'}</b></div>
       </div>
       <table class="data-table witness-job-table">
-        <thead><tr><th>Report No.</th><th>Coupon &amp; Material</th><th>Jenis Pengujian</th><th>Jumlah Spesimen</th></tr></thead>
-        <tbody>${shown.map(c => (c.tests.length ? c.tests : [{ test_name: '-', qty: '' }]).map((t, i) => `<tr>
+        <thead><tr><th>Report No.</th><th>Coupon &amp; Material</th><th>Jenis Pengujian</th><th>Jumlah Spesimen</th>
+          <th class="witness-chk"><label title="Centang / kosongkan semua"><input type="checkbox" data-wtest-all ${any && allOn ? 'checked' : ''} ${locked ? 'disabled' : ''}><br>Disaksikan</label></th></tr></thead>
+        <tbody>${job.coupons.map(c => (c.tests.length ? c.tests : [{ test_name: '-', qty: '' }]).map((t, i) => `<tr class="${any && c.tests.length && !wTestChecked(ed, c, t) ? 'witness-off' : ''}">
           ${i === 0 ? `<td rowspan="${c.tests.length || 1}">${esc(c.report_no) || '-'}</td><td rowspan="${c.tests.length || 1}"><strong>${esc(c.label)}</strong><br><span class="muted">${esc(c.material) || '-'}</span></td>` : ''}
-          <td>${esc(t.test_name)}</td><td>${esc(t.qty) || '-'}</td></tr>`).join('')).join('') || '<tr><td colspan="4" class="muted">Belum ada pengujian.</td></tr>'}</tbody>
+          <td>${esc(t.test_name)}</td><td>${esc(t.qty) || '-'}</td>${c.tests.length ? box(c, t, i) : '<td></td>'}</tr>`).join('')).join('') || '<tr><td colspan="5" class="muted">Belum ada pengujian.</td></tr>'}</tbody>
       </table>
+      <p class="muted" style="margin-top:6px;">Centang jenis pengujian yang disaksikan pada Berita Acara ini. Tidak dicentang satu pun = semua coupon &amp; jenis pengujian.</p>
     </div>`;
   }
 
@@ -3337,7 +3359,7 @@
     contentEl.innerHTML = `
       <div class="card">
         <p class="section-title">Data Pekerjaan <span class="en">dari Permintaan Uji &amp; Work Order; tercetak di Berita Acara</span></p>
-        <div id="witnessJobInfo">${witnessJobHtml(job, ed.coupon_rows)}</div>
+        <div id="witnessJobInfo">${witnessJobHtml(job, ed, job.locked)}</div>
       </div>
       <div class="card" id="witnessWrap"></div>`;
     renderWitnessEditor();
@@ -3386,8 +3408,8 @@
           <div class="field"><label>Tempat</label><input type="text" name="place" value="${esc(ed.place)}"></div>
           <div class="field full"><label>Agenda</label><input type="text" name="agenda" value="${esc(ed.agenda)}"></div>
         </div>
-        <p class="subcard-title" style="margin-top:14px;">Coupon yang disaksikan <span class="en">tidak dicentang satu pun = semua coupon</span></p>
-        <div class="witness-coupons">${coupons.map(c => `<label class="chk"><input type="checkbox" data-wcoupon="${c.row}" ${ed.coupon_rows.includes(c.row) ? 'checked' : ''}> ${esc(c.label)}${c.report_no ? ' <span class="muted">(' + esc(c.report_no) + ')</span>' : ''}</label>`).join('') || '<span class="muted">Belum ada coupon pada pekerjaan ini.</span>'}</div>
+        <p class="subcard-title" style="margin-top:14px;">Coupon yang disaksikan <span class="en">centang coupon = semua jenis pengujiannya; pilih per jenis pengujian di tabel Data Pekerjaan</span></p>
+        <div class="witness-coupons">${coupons.map(c => `<label class="chk"><input type="checkbox" data-wcoupon="${c.row}"> ${esc(c.label)}${c.report_no ? ' <span class="muted">(' + esc(c.report_no) + ')</span>' : ''}<span class="muted witness-coupon-count" data-wcount="${c.row}"></span></label>`).join('') || '<span class="muted">Belum ada coupon pada pekerjaan ini.</span>'}</div>
 
         <p class="subcard-title" style="margin-top:14px;">Daftar Hadir <span class="en">nama &amp; perusahaan juga mengisi Witnessed By di Lembar Hasil Uji yang masih kosong</span></p>
         <div class="witness-people">${ed.attendees.map((a, i) => `
@@ -3427,10 +3449,40 @@
       if (el.dataset.watt !== undefined) ed.attendees[Number(el.dataset.watt)][el.dataset.f] = el.value;
       else if (el.dataset.wsigner) ed.detech_signer[el.dataset.wsigner] = el.value;
       else if (el.dataset.wcoupon) {
-        ed.coupon_rows = [...form.querySelectorAll('[data-wcoupon]:checked')].map(x => Number(x.dataset.wcoupon));
-        document.getElementById('witnessJobInfo').innerHTML = witnessJobHtml(job, ed.coupon_rows);
+        const c = coupons.find(x => x.row === Number(el.dataset.wcoupon));
+        if (c) wSetCoupon(ed, c, el.checked ? c.tests.map(t => t.test_name) : []);
+        if (c && el.checked && !c.tests.length && !ed.coupon_rows.includes(c.row)) { ed.coupon_rows.push(c.row); ed.coupon_rows.sort((a, b) => a - b); }
+        syncWitnessSel();
       } else syncHead();
     });
+    // centang per jenis pengujian di tabel Data Pekerjaan (di luar form); onchange supaya tidak terpasang ganda
+    document.getElementById('witnessJobInfo').onchange = e => {
+      const el = e.target;
+      if (locked || el.type !== 'checkbox') return;
+      if (el.dataset.wtestAll !== undefined) {
+        coupons.forEach(c => wSetCoupon(ed, c, el.checked ? c.tests.map(t => t.test_name) : []));
+      } else if (el.dataset.wtest) {
+        const [row, idx] = el.dataset.wtest.split(':').map(Number);
+        const c = coupons.find(x => x.row === row);
+        if (!c) return;
+        const names = c.tests.filter((t, i) => (i === idx ? el.checked : wTestChecked(ed, c, t))).map(t => t.test_name);
+        wSetCoupon(ed, c, names);
+      } else return;
+      syncWitnessSel();
+    };
+    function syncWitnessSel() {
+      document.getElementById('witnessJobInfo').innerHTML = witnessJobHtml(job, ed, locked);
+      coupons.forEach(c => {
+        const box = form.querySelector(`[data-wcoupon="${c.row}"]`);
+        if (!box) return;
+        const on = c.tests.filter(t => wTestChecked(ed, c, t)).length;
+        box.checked = c.tests.length ? on > 0 : ed.coupon_rows.includes(c.row);
+        box.indeterminate = on > 0 && on < c.tests.length;
+        const cnt = form.querySelector(`[data-wcount="${c.row}"]`);
+        if (cnt) cnt.textContent = on > 0 && on < c.tests.length ? ` · ${on} dari ${c.tests.length} jenis uji` : '';
+      });
+    }
+    syncWitnessSel();
     if (locked) return;
     bindWitnessPads(
       key => (key === 'signer' ? ed.detech_signer.signature : (ed.attendees[Number(key.slice(1))] || {}).signature),
