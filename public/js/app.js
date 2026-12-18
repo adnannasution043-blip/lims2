@@ -3678,7 +3678,7 @@
         <div style="font-size:11px;font-weight:600;">Foto tambahan ${j + 1}</div>
         ${has ? `<img src="/api/test-reports/${state.testReport.id}/photo?slot=${encodeURIComponent(slot)}&v=${state.testReportPhotoVer[slot] || 0}" alt="" style="width:110px;height:56px;object-fit:contain;background:#111;border-radius:4px;display:block;">` : '<span class="muted" style="font-size:12px;">belum ada foto</span>'}
         <input type="file" accept="image/*" data-mphoto="${esc(slot)}" style="width:150px;font-size:11px;margin-top:3px;">
-        ${opts.noCaption ? '' : `<input type="text" data-more-cap="${idx}:${j}" value="${esc(e.caption || '')}" maxlength="200" placeholder="Keterangan (opsional), mis. 500X" style="width:150px;font-size:12px;margin-top:3px;display:block;">`}
+        ${opts.noCaption ? '' : `<input type="text" data-more-cap="${idx}:${j}" value="${esc(e.caption || '')}" maxlength="1000" placeholder="Keterangan (opsional), mis. 500X" style="width:150px;font-size:12px;margin-top:3px;display:block;">`}
         <button type="button" class="btn btn-sm btn-danger" data-more-del="${idx}:${j}" style="margin-top:3px;">Hapus foto tambahan</button></div>`;
     }).join('');
     return `${items}<button type="button" class="btn btn-sm" data-more-add="${idx}" style="margin-top:6px;display:block;" title="Tambah foto untuk spesimen ini tanpa menambah Qty">+ Foto</button>`;
@@ -3874,8 +3874,8 @@
       const microRemarksCell = (r, idx) => {
         const extra = Array.isArray(r.more_photos) ? r.more_photos : [];
         const box = (label, inner) => `<div style="margin-bottom:8px;">${extra.length ? `<div style="font-size:11px;font-weight:600;margin-bottom:2px;">${label}</div>` : ''}${inner}</div>`;
-        return box(esc(info.photoLabels[(info.showPhotos || [0])[0]] || 'Foto utama'), `<input type="text" data-tfield="remarks" value="${esc(r.remarks || '')}" maxlength="300" placeholder="mis. Base Metal Cap" style="min-width:170px;width:100%">`)
-          + extra.map((e, j) => box(`Foto tambahan ${j + 1}`, `<input type="text" data-more-cap="${idx}:${j}" value="${esc(e.caption || '')}" maxlength="200" placeholder="kosong = sama dengan Remarks foto utama" style="min-width:170px;width:100%">`)).join('');
+        return box(esc(info.photoLabels[(info.showPhotos || [0])[0]] || 'Foto utama'), `<input type="text" data-tfield="remarks" value="${esc(r.remarks || '')}" maxlength="1000" placeholder="mis. Base Metal Cap" style="min-width:170px;width:100%">`)
+          + extra.map((e, j) => box(`Foto tambahan ${j + 1}`, `<input type="text" data-more-cap="${idx}:${j}" value="${esc(e.caption || '')}" maxlength="1000" placeholder="kosong = sama dengan Remarks foto utama" style="min-width:170px;width:100%">`)).join('');
       };
       return `<div style="overflow-x:auto;"><table class="task-table">
         <thead><tr><th>Specimen No.</th>${info.thick ? [1, 2, 3, 4, 5].map(k => `<th>Spot ${k} (&micro;m)</th>`).join('') + '<th>Average (&micro;m)</th>' : ''}<th>Remarks <span class="en" style="font-weight:400">dicetak di baris Remarks halaman ini, mis. Base Metal Cap</span></th><th>Foto</th><th></th></tr></thead>
@@ -3916,7 +3916,7 @@
             <td><input type="text" list="macroResultList" data-tfield="result" value="${esc(r.result || '')}" style="width:100px"></td>
             ${info.kv.map(f => `<td><input type="text" data-tfield="${f.key}" value="${esc(r[f.key] || '')}" placeholder="${esc(f.def || '')}" style="width:110px"></td>`).join('')}
             ${mcell(r)}
-            <td><input type="text" data-tfield="remarks" value="${esc(r.remarks || '')}" maxlength="300" placeholder="mis. Weld Metal Cap" style="min-width:170px"></td>
+            <td><input type="text" data-tfield="remarks" value="${esc(r.remarks || '')}" maxlength="1000" placeholder="mis. Weld Metal Cap" style="min-width:170px"></td>
             <td style="min-width:150px;">${has ? `<img src="/api/test-reports/${state.testReport.id}/photo?slot=${encodeURIComponent(slot)}&v=${state.testReportPhotoVer[slot] || 0}" alt="" style="width:120px;height:60px;object-fit:contain;background:#111;border-radius:4px;display:block;">` : '<span class="muted" style="font-size:12px;">belum ada foto</span>'}
               <input type="file" accept="image/*" data-mphoto="${esc(slot)}" style="width:150px;font-size:11px;margin-top:4px;">
               ${has ? `<button type="button" class="btn btn-sm btn-danger" data-mphoto-del="${esc(slot)}" style="margin-top:4px;">Hapus foto</button>` : ''}</td>
