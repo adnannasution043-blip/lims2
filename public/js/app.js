@@ -3918,6 +3918,8 @@
             ${mcell(r)}
             <td><input type="text" data-tfield="remarks" value="${esc(r.remarks || '')}" maxlength="1000" placeholder="mis. Weld Metal Cap" style="min-width:170px"></td>
             <td style="min-width:150px;">${has ? `<img src="/api/test-reports/${state.testReport.id}/photo?slot=${encodeURIComponent(slot)}&v=${state.testReportPhotoVer[slot] || 0}" alt="" style="width:120px;height:60px;object-fit:contain;background:#111;border-radius:4px;display:block;">` : '<span class="muted" style="font-size:12px;">belum ada foto</span>'}
+              <label style="display:block;font-size:11px;margin-top:4px;">Posisi label di foto
+                <select data-tfield="label_pos" style="width:150px;font-size:12px;">${[['', 'Bawaan form'], ['tl', 'Kiri atas'], ['tc', 'Tengah atas'], ['tr', 'Kanan atas'], ['bl', 'Kiri bawah'], ['bc', 'Tengah bawah'], ['br', 'Kanan bawah'], ['none', 'Tanpa label']].map(([v, t]) => `<option value="${v}"${(r.label_pos || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
               <input type="file" accept="image/*" data-mphoto="${esc(slot)}" style="width:150px;font-size:11px;margin-top:4px;">
               ${has ? `<button type="button" class="btn btn-sm btn-danger" data-mphoto-del="${esc(slot)}" style="margin-top:4px;">Hapus foto</button>` : ''}</td>
             <td>${idx === last && state.testReportRows.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-trow-remove="${idx}">&#128465;</button>` : ''}</td>
