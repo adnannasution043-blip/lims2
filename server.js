@@ -15,6 +15,7 @@ const { registerCouponLabelRoutes } = require('./lib/couponLabels');
 const { registerAcceptanceCriteriaRoutes } = require('./lib/acceptanceCriteria');
 const { registerWitnessRoutes } = require('./lib/witness');
 const { registerBackupRoutes } = require('./lib/backup');
+const { registerDocumentBackupRoutes } = require('./lib/documentBackup');
 const { registerLhuReportRoutes } = require('./lib/lhuReports');
 const { registerUserRoutes } = require('./lib/users');
 const { createAuth, ensureAdmin } = require('./lib/auth');
@@ -885,6 +886,8 @@ app.post('/api/admin/reset-data', async (req, res) => {
 
 // Backup database (.sql) dari halaman Pengaturan, khusus Administrator.
 registerBackupRoutes(app, { pool });
+// Backup dokumen (.zip): dokumen cetak + semua file unggahan per pekerjaan, khusus Administrator.
+registerDocumentBackupRoutes(app, { pool });
 
 // "stage" = tahap yang sedang berjalan menurut urutan proses (Receiving -> ... -> Review & Approval).
 // "status" Work Order tidak difinalisasi manual: 'complete' otomatis setelah semua tahap selesai

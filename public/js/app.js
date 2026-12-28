@@ -6968,6 +6968,15 @@
           Disarankan dilakukan rutin, misalnya tiap minggu.</p>
         <a class="btn btn-primary" href="/api/admin/backup" id="btnBackup" download>Unduh Backup (.sql)</a>
         <p class="um-help" style="margin-top:10px;">Memulihkan: jalankan aplikasi sekali pada database tujuan, lalu <code>psql "&lt;DATABASE_URL&gt;" -f &lt;file backup&gt;</code>. Isi database tujuan akan diganti dengan isi backup.</p>
+      </div>
+      <div class="card">
+        <p class="card-title">Backup Dokumen</p>
+        <p class="card-desc">Mengunduh semua dokumen dan file dalam satu <b>.zip</b>, satu folder per No. Pekerjaan: Permintaan Uji, Work Order, LHU, Lembar Hasil Uji,
+          Pengecekan Spesimen, Berita Acara Witness, serta foto dan lampiran asli yang diunggah. Dokumen berformat .html: buka di browser, lalu simpan sebagai PDF bila perlu.</p>
+        <div class="field" style="max-width:320px;margin-bottom:10px;"><label for="backupPeriod">Periode <span class="en">bulan Permintaan Uji dibuat</span></label>
+          <select id="backupPeriod"><option value="">Semua</option></select></div>
+        <a class="btn btn-primary" href="/api/admin/backup-documents" id="btnBackupDocs" download>Unduh Dokumen (.zip)</a>
+        <p class="um-help" style="margin-top:10px;">Bila datanya banyak, unduh per bulan supaya lebih cepat. File ini untuk arsip; untuk memulihkan aplikasi tetap pakai Backup Database (.sql).</p>
       </div>` : '';
     // Reset Data disembunyikan sejak aplikasi dipakai sungguhan (server juga menolak tanpa ALLOW_DATA_RESET=1)
     const SHOW_RESET = false;
@@ -7011,6 +7020,29 @@
 
     const backupBtn = document.getElementById('btnBackup');
     if (backupBtn) backupBtn.addEventListener('click', () => toast('Menyiapkan backup… unduhan akan mulai sebentar lagi', 'success'));
+    const docsBtn = document.getElementById('btnBackupDocs');
+    if (docsBtn) {
+      const sel = document.getElementById('backupPeriod');
+      api('/api/admin/backup-documents/periods').then(d => {
+        const years = {};
+        d.months.forEach(m => { const y = m.month.slice(0, 4); years[y] = (years[y] || 0) + m.jobs; });
+        const bulan = m => new Date(m + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        sel.innerHTML = `<option value="">Semua (${d.months.reduce((n, m) => n + m.jobs, 0)} pekerjaan)</option>`
+          + Object.keys(years).sort().reverse().map(y => `<option value="${y}">Tahun ${y} (${years[y]} pekerjaan)</option>`).join('')
+          + d.months.map(m => `<option value="${m.month}">${bulan(m.month)} (${m.jobs} pekerjaan)</option>`).join('');
+      }).catch(() => {});
+      docsBtn.addEventListener('click', async e => {
+        e.preventDefault();
+        try {
+          if ((await api('/api/admin/backup-documents/periods')).running) { toast('Backup dokumen lain sedang dibuat. Tunggu sampai selesai.', 'error'); return; }
+        } catch (err) { toast(err.message, 'error'); return; }
+        toast('Menyiapkan ZIP… biarkan halaman ini terbuka sampai unduhan selesai', 'success');
+        const a = document.createElement('a');
+        a.href = '/api/admin/backup-documents' + (sel.value ? '?period=' + encodeURIComponent(sel.value) : '');
+        a.download = '';
+        document.body.appendChild(a); a.click(); a.remove();
+      });
+    }
     const input = document.getElementById('resetConfirmInput');
     const btn = document.getElementById('btnResetData');
     if (!SHOW_RESET) return;
