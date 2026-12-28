@@ -10,6 +10,11 @@
 (function () {
   const enhanced = new Set();
   let open = null;   // { sel, wrap, btn, pop, input, list, items, active }
+  // Tablet / HP: kotak "Cari..." tidak langsung difokus supaya keyboard layar tidak menutupi daftar; pengguna cukup menyentuh
+  // pilihan, atau menyentuh "Cari..." bila ingin mengetik. Mouse & keyboard fisik: langsung bisa mengetik seperti biasa.
+  let lastPointer = '';
+  document.addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
+  document.addEventListener('keydown', () => { lastPointer = 'keyboard'; }, true);
 
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   const canEnhance = el => el && el.tagName === 'SELECT' && !el.multiple && !('native' in el.dataset) && !el.dataset.ssReady;
@@ -84,7 +89,7 @@
     btn.setAttribute('aria-expanded', 'true');
     render('');
     place();
-    input.focus();
+    if (lastPointer !== 'touch' && lastPointer !== 'pen') input.focus();
     if (firstChar) { input.value = firstChar; render(firstChar); }
 
     input.addEventListener('input', () => render(input.value));
@@ -157,13 +162,20 @@
 
   function place() {
     const { btn, pop } = open;
+    if (!btn.isConnected) { close(); return; }
     const r = btn.getBoundingClientRect();
     const w = Math.max(r.width, 240);
     const left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
     pop.style.width = w + 'px';
     pop.style.left = left + 'px';
-    const below = window.innerHeight - r.bottom, h = Math.min(pop.offsetHeight, 320);
-    if (below < h + 12 && r.top > below) { pop.style.top = ''; pop.style.bottom = (window.innerHeight - r.top + 4) + 'px'; }
+    pop.style.maxHeight = '320px';
+    // bagian layar yang benar-benar terlihat (tanpa keyboard layar)
+    const vv = window.visualViewport;
+    const vTop = vv ? vv.offsetTop : 0, vBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const below = vBottom - r.bottom, above = r.top - vTop, h = Math.min(pop.offsetHeight, 320);
+    const up = below < h + 12 && above > below;
+    pop.style.maxHeight = Math.max(140, Math.min(320, (up ? above : below) - 12)) + 'px';
+    if (up) { pop.style.top = ''; pop.style.bottom = (window.innerHeight - r.top + 4) + 'px'; }
     else { pop.style.bottom = ''; pop.style.top = (r.bottom + 4) + 'px'; }
   }
 
@@ -181,8 +193,11 @@
   }
 
   document.addEventListener('mousedown', e => { if (open && !open.pop.contains(e.target) && !open.btn.contains(e.target)) close(); });
-  window.addEventListener('resize', () => close());
-  window.addEventListener('scroll', e => { if (open && !open.pop.contains(e.target)) close(); }, true);
+  // Layar berubah ukuran / bergeser (keyboard tablet muncul, layar diputar, halaman digulir): daftar ikut pindah, TIDAK ditutup.
+  // Dulu ditutup, sehingga di tablet daftar hilang begitu keyboard muncul dan pilihan tidak bisa dipilih (klien 2026-12-28).
+  window.addEventListener('resize', () => { if (open) place(); });
+  window.addEventListener('scroll', e => { if (open && !open.pop.contains(e.target)) place(); }, true);
+  if (window.visualViewport) ['resize', 'scroll'].forEach(ev => window.visualViewport.addEventListener(ev, () => { if (open) place(); }));
 
   const scan = root => {
     if (!root || root.nodeType !== 1) return;

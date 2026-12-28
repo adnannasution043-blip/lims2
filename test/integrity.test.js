@@ -34,6 +34,7 @@ const db = {
       const re = new RegExp('^' + p[0].replace(/[.]/g, '[.]').replace(/_/g, '.').replace(/%/g, '.*') + '$');
       return { rows: (this.reportNos || []).filter(v => re.test(v)).map(v => ({ v })) };
     }
+    if (/SELECT ba_no FROM witness_sessions/.test(sql)) return { rows: [] };
     throw new Error('query tidak dikenal: ' + sql);
   }
 };

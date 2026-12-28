@@ -68,7 +68,7 @@ const pool = {
   async query(sql, p) {
     if (/SELECT COALESCE\(MAX\(ba_seq\)/.test(sql)) return { rows: [{ m: sessions.filter(s => s.ba_year === p[0]).reduce((m, s) => Math.max(m, s.ba_seq), 0) }] };
     if (/^INSERT INTO witness_sessions/.test(sql)) {
-      const s = { id: ++seq, work_order_id: p[0], ba_no: p[1], ba_seq: p[2], ba_year: p[3], session_date: p[4], session_time: p[5], place: p[6], agenda: p[7], coupon_rows: p[8], attendees: p[9], detech_signer: p[10], notes: p[11] };
+      const s = { id: ++seq, work_order_id: p[0], ba_no: p[1], ba_seq: p[2], ba_year: p[3], session_date: p[4], session_time: p[5], place: p[6], agenda: p[7], coupon_rows: p[8], attendees: p[9], detech_signer: p[10], notes: p[11], test_request_id: p[13], snapshot: null };
       sessions.push(s);
       return { rows: [s] };
     }
@@ -80,7 +80,7 @@ const pool = {
     if (/^UPDATE test_reports SET witnessed_by/.test(sql)) { updates.push(p); return { rowCount: 2 }; }
     if (/FROM witness_sessions WHERE work_order_id/.test(sql)) return { rows: sessions.filter(s => s.work_order_id === Number(p[0])) };
     if (/^SELECT \* FROM witness_sessions WHERE id/.test(sql)) return { rows: sessions.filter(s => s.id === Number(p[0])) };
-    if (/FROM witness_sessions s\s+JOIN work_orders/.test(sql)) return { rows: sessions.map(x => ({ ...x, job_number: 'DE.1.26.1191', company: 'PT GRUNDFOS POMPA', project_name: 'Pompa' })) };
+    if (/FROM witness_sessions s\s+JOIN test_requests/.test(sql)) return { rows: sessions.map(x => ({ ...x, job_number: 'DE.1.26.1191', company: 'PT GRUNDFOS POMPA', project_name: 'Pompa' })) };
     if (/FROM work_orders w\s+JOIN test_requests tr/.test(sql)) return { rows: [{ id: 5, job_number: 'DE.1.26.1191', company: 'PT GRUNDFOS POMPA', project_name: 'Pompa' }] };
     if (/FROM work_orders w JOIN work_order_tasks t/.test(sql)) return { rows: lockedReq.includes(p[0]) ? [{ 1: 1 }] : [] };
     if (/^DELETE FROM witness_sessions/.test(sql)) { const n = sessions.length; sessions = sessions.filter(s => s.id !== Number(p[0])); return { rowCount: n - sessions.length }; }

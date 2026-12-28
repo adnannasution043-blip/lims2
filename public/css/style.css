@@ -2237,3 +2237,6 @@ table .ss { min-width: 98px; }
 @keyframes laFloatSm { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes laSway { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .login-art .la-f { animation: none; } }
+.witness-frozen { margin-bottom: 12px; font-size: 13px; line-height: 1.5; color: #8a5a00; background: #fff8e6; border: 1px solid #f1d38a; border-radius: 6px; padding: 8px 10px; }
+.witness-frozen .btn { margin-top: 6px; }
+@media (pointer: coarse) { .ss-list li { padding: 11px 10px; font-size: 14px; } .ss-search { font-size: 16px; } }

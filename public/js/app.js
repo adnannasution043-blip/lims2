@@ -1923,7 +1923,7 @@
   }
 
   async function deleteWorkOrder(id) {
-    if (!confirm('Hapus Work Order ini? Tindakan tidak dapat dibatalkan.')) return;
+    if (!confirm('Hapus Work Order ini? Tindakan tidak dapat dibatalkan.\n\nBerita Acara Witness pekerjaan ini tidak ikut terhapus.')) return;
     try {
       await api(`/api/work-orders/${id}`, { method: 'DELETE' });
       toast('Work Order dihapus', 'success');
@@ -3236,7 +3236,7 @@
         <table class="data-table witness-table">
           <thead><tr><th>No. Berita Acara</th><th>Tanggal</th><th>Job No. / Perusahaan</th><th>Peserta</th><th></th></tr></thead>
           <tbody>${rows.map(x => `<tr>
-            <td><strong>${esc(x.ba_no)}</strong></td>
+            <td><strong>${esc(x.ba_no)}</strong>${x.work_order_id ? (x.frozen ? '<br><span class="muted">Data sebelum Work Order dibuat ulang</span>' : '') : '<br><span class="muted">Work Order dihapus, data tetap tersimpan</span>'}</td>
             <td>${esc(formatDateOnly(x.session_date))}${x.session_time ? '<br><span class="muted">' + esc(x.session_time) + '</span>' : ''}</td>
             <td><strong>${esc(x.job_number)}</strong><br><span class="muted">${esc(x.company)}${x.project_name ? ' &middot; ' + esc(x.project_name) : ''}</span></td>
             <td>${x.attendees.length} orang<br><span class="muted">${esc(x.attendees.map(a => a.name).filter(Boolean).slice(0, 3).join(', '))}${x.attendees.length > 3 ? ', …' : ''}</span></td>
@@ -3270,7 +3270,8 @@
     try {
       if (id) {
         const sess = await api(`/api/witness-sessions/${id}`);
-        state.witnessJob = await api(`/api/witness-jobs/${sess.work_order_id}`);
+        state.witnessJob = sess.job;
+        delete sess.job;
         state.witnessEdit = sess;
       } else {
         state.witnessJobs = (await api('/api/witness-jobs')).jobs || [];
@@ -3359,10 +3360,23 @@
     contentEl.innerHTML = `
       <div class="card">
         <p class="section-title">Data Pekerjaan <span class="en">dari Permintaan Uji &amp; Work Order; tercetak di Berita Acara</span></p>
+        ${ed.frozen && !job.locked ? `<div class="witness-frozen">Data di bawah adalah data sebelum Work Order-nya dihapus. Berita Acara tetap bisa diedit dan dicetak apa adanya.
+          ${ed.work_order_id ? '<br><button type="button" class="btn btn-sm" id="btnWitnessRefresh">Pakai data coupon terbaru</button>' : '<br>Untuk memakai data coupon terbaru, buat dulu Work Order baru dari Permintaan Uji ini.'}</div>` : ''}
         <div id="witnessJobInfo">${witnessJobHtml(job, ed, job.locked)}</div>
       </div>
       <div class="card" id="witnessWrap"></div>`;
     renderWitnessEditor();
+    // Berita Acara beku -> data Permintaan Uji sekarang. Nomor coupon bisa bergeser, jadi pilihan yang disaksikan dicentang ulang.
+    const refresh = document.getElementById('btnWitnessRefresh');
+    if (refresh) refresh.addEventListener('click', async () => {
+      if (!confirm('Ganti data Berita Acara ini dengan data coupon terbaru? Pilihan yang disaksikan perlu dicentang ulang.')) return;
+      try {
+        state.witnessJob = await api(`/api/witness-jobs/${ed.work_order_id}`);
+        Object.assign(ed, { frozen: false, refresh: true, coupon_rows: [], test_keys: [] });
+        renderWitnessForm();
+        toast('Data coupon terbaru dipakai. Centang yang disaksikan, lalu Simpan.', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    });
   }
 
   function witnessPadHtml(key, dataUrl) {
@@ -7443,7 +7457,7 @@
     },
     'witness-form': {
       label: 'Berita Acara Witness',
-      key: () => (state.witnessJob && state.witnessEdit ? 'wit:' + state.witnessJob.id + ':' + (state.witnessEdit.id || 'baru') : ''),
+      key: () => (state.witnessJob && state.witnessEdit ? 'wit:' + state.witnessJob.id + ':' + (state.witnessEdit.id || 'baru') + (state.witnessEdit.refresh ? ':data-baru' : '') : ''),
       saved: (method, path) => (method === 'PUT' || method === 'POST') && /^\/api\/(witness-sessions\/\d+|work-orders\/\d+\/witness)$/.test(path),
       capture: () => {
         const ed = { ...(state.witnessEdit || {}) };

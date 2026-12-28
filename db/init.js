@@ -495,6 +495,15 @@ async function initSchema() {
     CREATE INDEX IF NOT EXISTS witness_sessions_wo ON witness_sessions (work_order_id);
     -- jenis pengujian yang disaksikan per coupon ("row|Nama Uji"); coupon tanpa entri di sini = semua jenis ujinya
     ALTER TABLE witness_sessions ADD COLUMN IF NOT EXISTS test_keys JSONB NOT NULL DEFAULT '[]';
+    -- Berita Acara tidak ikut terhapus bersama Work Order (klien 2026-12-28): menempel ke Permintaan Uji; snapshot = data
+    -- pekerjaan & coupon saat Work Order dihapus (BA tetap tercetak seperti yang ditandatangani), NULL = ikut data terkini
+    ALTER TABLE witness_sessions ADD COLUMN IF NOT EXISTS test_request_id INTEGER REFERENCES test_requests(id) ON DELETE CASCADE;
+    ALTER TABLE witness_sessions ADD COLUMN IF NOT EXISTS snapshot JSONB;
+    UPDATE witness_sessions s SET test_request_id = w.test_request_id FROM work_orders w WHERE w.id = s.work_order_id AND s.test_request_id IS NULL;
+    ALTER TABLE witness_sessions ALTER COLUMN work_order_id DROP NOT NULL;
+    ALTER TABLE witness_sessions DROP CONSTRAINT IF EXISTS witness_sessions_work_order_id_fkey;
+    ALTER TABLE witness_sessions ADD CONSTRAINT witness_sessions_work_order_id_fkey FOREIGN KEY (work_order_id) REFERENCES work_orders(id) ON DELETE SET NULL;
+    CREATE INDEX IF NOT EXISTS witness_sessions_tr ON witness_sessions (test_request_id);
 
     -- Master Data > Acceptance Criteria: kalimat kriteria penerimaan per standar (Fillet Weld Break / Peel)
     CREATE TABLE IF NOT EXISTS acceptance_criteria_sets (

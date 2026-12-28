@@ -958,6 +958,7 @@ app.post('/api/requests/:id/work-order', async (req, res) => {
       `INSERT INTO work_orders (test_request_id, our_reference) VALUES ($1, $2) RETURNING id`,
       [req.params.id, ourReference]
     );
+    await witness.relinkSessions(Number(req.params.id), wo.id);   // Berita Acara dari Work Order yang pernah dihapus
     res.status(201).json(await getFullWorkOrder(wo.id));
   } catch (err) {
     console.error(err);
@@ -1019,6 +1020,10 @@ app.put('/api/work-orders/:id', async (req, res) => {
 
 app.delete('/api/work-orders/:id', async (req, res) => {
   try {
+    const wo = await getFullWorkOrder(req.params.id);
+    if (!wo) return res.status(404).json({ error: 'Not found' });
+    // Berita Acara Witness tidak ikut terhapus: data pekerjaannya dibekukan dulu, lalu dilepas dari Work Order (FK SET NULL)
+    await witness.freezeSessions(wo);
     const { rowCount } = await pool.query(`DELETE FROM work_orders WHERE id = $1`, [req.params.id]);
     if (rowCount === 0) return res.status(404).json({ error: 'Not found' });
     res.json({ ok: true });
