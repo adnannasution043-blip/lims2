@@ -1721,13 +1721,15 @@
     document.getElementById('couponRows').addEventListener('change', handleCouponInput);
 
     // Perusahaan dan Atas Nama Perusahaan dipilih terpisah dari Master Customer (keduanya tidak bisa diketik):
-    // Perusahaan mengisi alamat & telepon (masih bisa disesuaikan); Atas Nama Perusahaan mengisi ID Perusahaan.
+    // Perusahaan mengisi telepon; Atas Nama Perusahaan mengisi ID Perusahaan dan alamat (keduanya tercetak di LHU).
+    // Selama alamat Atas Nama belum ada di master, dipakai alamat Perusahaan. Alamat tetap bisa disesuaikan.
     document.getElementById('companyPick').addEventListener('change', e => {
       const name = e.target.value;
       if (!name) return;
       document.getElementById('companyInput').value = name;
       const c = CUSTOMERS.find(x => customerCompany(x) === name && (x.address || x.phone)) || CUSTOMERS.find(x => customerCompany(x) === name);
-      if (c && c.address) document.getElementById('addressInput').value = c.address;
+      const address = customerAddress(CUSTOMERS, document.getElementById('onBehalfOwnerInput').value) || customerAddress(CUSTOMERS, name);
+      if (address) document.getElementById('addressInput').value = address;
       if (c && c.phone) document.getElementById('phoneInput').value = c.phone;
     });
     document.getElementById('ownerPick').addEventListener('change', e => {
@@ -1735,6 +1737,13 @@
       if (!c) return;
       document.getElementById('customerIdInput').value = c.customer_id || '';
       document.getElementById('onBehalfOwnerInput').value = c.on_behalf_owner || '';
+      const company = document.getElementById('companyInput').value;
+      const own = customerAddress(CUSTOMERS, c.on_behalf_owner);
+      const address = own || customerAddress(CUSTOMERS, company);
+      if (address) document.getElementById('addressInput').value = address;
+      if (!own && customerKey(c.on_behalf_owner) !== customerKey(company)) {
+        toast(`Alamat ${c.on_behalf_owner} belum ada di Master Customer. Periksa isian Alamat, karena tercetak di LHU.`, 'error');
+      }
     });
 
     const delBtn = document.getElementById('btnDelete');
@@ -9923,6 +9932,14 @@
 
   // Nama perusahaan di master; data lama yang belum diisi memakai Atas Nama Perusahaan
   function customerCompany(c) { return String(c.company || '').trim() || String(c.on_behalf_owner || '').trim(); }
+  const customerKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  // Alamat satu nama perusahaan di master. Alamat di master milik Nama Perusahaan baris itu, jadi baris yang hanya
+  // Atas Nama-nya cocok (Nama Perusahaan lain) tidak dipakai supaya alamat perusahaan lain tidak ikut tercetak.
+  function customerAddress(list, name) {
+    const key = customerKey(name);
+    const c = key && list.find(x => customerKey(customerCompany(x)) === key && String(x.address || '').trim().replace(/^-$/, ''));
+    return c ? String(c.address).trim() : '';
+  }
   // Perusahaan: daftar nama perusahaan di Master Customer (tanpa duplikat)
   function companySelectHtml(f) {
     const names = [...new Set(CUSTOMERS.map(customerCompany).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
@@ -9944,7 +9961,7 @@
       ${legacy || `<option value="" ${cur ? '' : 'selected'} disabled>— Pilih atas nama perusahaan —</option>`}
       ${list.map(c => `<option value="${c.id}" ${cur === c ? 'selected' : ''}>${esc(c.on_behalf_owner)} (${esc(c.customer_id)})</option>`).join('')}
     </select>
-    <span class="muted" style="font-size:12px;">Nama ini yang tercetak sebagai Customer di LHU.</span>`;
+    <span class="muted" style="font-size:12px;">Nama ini yang tercetak sebagai Customer di LHU; alamatnya ikut terisi dari Master Customer.</span>`;
   }
 
   async function init() {
