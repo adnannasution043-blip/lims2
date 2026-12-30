@@ -4798,9 +4798,21 @@
     };
   }
   const specInput = n => document.querySelector(`[name="${n}"]`);
+  // Chemical/PMI: susunan unsur tiap spesimen boleh berbeda; yang belum diatur mengikuti spesimen ke-1
+  function specElOrder(j) {
+    const sp = state.testReportSpec;
+    if (j === sp.cur) return state.testReportElOrder || [];
+    const own = (sp.snaps[j] || {}).element_order || [];
+    return own.length || !j ? own : specElOrder(0);
+  }
   function specCapture() {
     const k = (state.testReportSpec || {}).kind;
-    if (k === 'chem') return { elements: { ...state.testReportElements } };
+    if (k === 'chem') {
+      const sp = state.testReportSpec, own = state.testReportElOrder || [];
+      // spesimen lain memakai "unsur form" padahal spesimen ke-1 punya susunan sendiri: ditulis lengkap supaya tidak ikut spesimen ke-1
+      const pin = !own.length && sp.cur && specElOrder(0).length;
+      return { elements: { ...state.testReportElements }, element_order: pin ? miChemLabels() : [...own] };
+    }
     if (k === 'ferrite') return { sample_id: (specInput('field_sample_id') || {}).value || '', ...ferritePayload() };
     if (k === 'grain') {
       const o = { rows: JSON.parse(JSON.stringify(state.testReportRows)) };
@@ -4809,11 +4821,12 @@
     }
     return {};
   }
-  function specLoad(snap) {
+  function specLoad(snap, order = []) {
     const k = state.testReportSpec.kind, s = snap || {};
     const setInput = (n, v) => { const el = specInput(n); if (el) el.value = v || ''; };
     if (k === 'chem') {
       state.testReportElements = { ...(s.elements || {}) };
+      state.testReportElOrder = [...order];
       const w = document.getElementById('testReportElementsWrap');
       if (w) w.innerHTML = testReportElementsHtml((document.getElementById('testReportTemplate') || {}).value || state.testReport.template);
     } else if (k === 'ferrite') {
@@ -4836,9 +4849,10 @@
   function specGo(j) {
     const sp = state.testReportSpec;
     if (!sp || j === sp.cur) return;
+    const order = sp.kind === 'chem' ? specElOrder(j) : [];
     sp.snaps[sp.cur] = specCapture();
     sp.cur = j;
-    specLoad(sp.snaps[j]);
+    specLoad(sp.snaps[j], order);
     document.querySelectorAll('.spec-bar').forEach(b => { b.outerHTML = specBarHtml(); });
   }
   document.addEventListener('click', e => {
@@ -4851,7 +4865,7 @@
     if (!sp || sp.marks.length < 2) return;
     sp.snaps[sp.cur] = specCapture();
     const s0 = sp.snaps[0] || {};
-    if (sp.kind === 'chem') payload.fields.elements = s0.elements || {};
+    if (sp.kind === 'chem') { payload.fields.elements = s0.elements || {}; payload.fields.element_order = s0.element_order || []; }
     if (sp.kind === 'ferrite') { payload.fields.ferrite = s0.ferrite; payload.fields.ferrite_locs = s0.ferrite_locs; payload.fields.sample_id = s0.sample_id; }
     if (sp.kind === 'grain') { payload.rows = s0.rows; GRAIN_SUM_KEYS.forEach(f => { payload.fields[f] = s0[f]; }); }
     payload.fields.more = sp.snaps.slice(1).map(s => s || {});
@@ -5048,7 +5062,8 @@
   function miTargets(kind) {
     if (kind === 'chem') {
       const sp = state.testReportSpec;
-      if (sp && sp.marks.length > 1) return sp.marks.map((m, i) => ({ label: m || 'Spesimen ' + (i + 1), idx: i }));
+      const filled = i => Object.values((i === sp.cur ? state.testReportElements : (sp.snaps[i] || {}).elements) || {}).some(v => String(v || '').trim());
+      if (sp && sp.marks.length > 1) return sp.marks.map((m, i) => ({ label: m || 'Spesimen ' + (i + 1), idx: i, filled: filled(i) }));
       return [{ label: state.testReport.sample_marking || 'Spesimen 1', idx: 0 }];
     }
     return state.testReportRows.map((r, i) => ({ label: (r.kind === 'Proof Load' ? 'Proof Load ' : '') + (r.marking_specimen || 'Baris ' + (i + 1)), idx: i, pl: r.kind === 'Proof Load' }));
@@ -5070,7 +5085,10 @@
     pass((a, b, s, t) => a && a === bare(b, t));
     pass((a, b, s, t) => a.length >= 2 && bare(b, t) && (bare(b, t).endsWith(a) || a.endsWith(bare(b, t))) && !!t.pl === isPl(s));
     if (specs.length === 1 && targets.length === 1) out[0] = targets[0].idx;   // satu spesimen: langsung ke satu-satunya tujuan
-    else pass((a, b, s, t) => !!t.pl === isPl(s));
+    else {
+      pass((a, b, s, t) => !!t.pl === isPl(s) && !t.filled);   // Chemical/PMI: spesimen yang masih kosong didahulukan
+      pass((a, b, s, t) => !!t.pl === isPl(s));
+    }
     return out;
   }
   // unsur yang ada di Lembar sekarang (susunan sendiri, atau unsur form + unsur tambahan)
@@ -5121,7 +5139,11 @@
     const tnMap = kind === 'tn' ? miTnFieldMap() : null;
     const labels = kind === 'chem' ? miChemLabels() : [];
     const missingEls = kind === 'chem' ? [...new Set(specs.flatMap(s => Object.keys(s.values)).filter(sym => !miChemLabelFor(sym, labels)))] : [];
-    const chip = (k, v, off) => `<span class="mi-chip${off ? ' off' : ''}" title="${off ? 'tidak ada kolomnya di form ini' : ''}"><b>${esc(k)}</b> ${esc(v)}</span>`;
+    // PMI: base material tiap sampel berbeda, jadi daftar unsur Lembar mengikuti unsur di file (bisa dimatikan)
+    const ownDefault = kind === 'chem' && /-pmi$/.test(miTemplate() || '');
+    const hasZero = kind === 'chem' && specs.some(s => Object.values(s.values).some(miIsZero));
+    const warnings = specs.flatMap(s => (s.warnings || []).map(w => `${s.id || s.file}: ${w}`));
+    const chip = (k, v, off) => `<span class="mi-chip${off ? ' off' : ''}${kind === 'chem' && miIsZero(v) ? ' zero' : ''}" title="${off ? 'tidak ada kolomnya di form ini' : ''}"><b>${esc(k)}</b> ${esc(v)}</span>`;
     const valuesHtml = s => Object.entries(s.values).map(([k, v]) => {
       if (kind === 'chem') return chip(k, v, !miChemLabelFor(k, labels));
       if (kind === 'tn') return chip(MI_LABELS.tn[k] || k, v, !tnMap[k]);
@@ -5131,8 +5153,8 @@
     const wrap = document.createElement('div');
     wrap.className = 'list-modal-backdrop';
     wrap.id = 'listModal';
-    wrap.innerHTML = `<div class="list-modal mi-modal" role="dialog" aria-modal="true" aria-label="Import &amp; Ekstract dari File Alat">
-        <div class="list-modal-head"><div><strong>Import &amp; Ekstract dari File Alat &mdash; ${esc(res.label || '')}</strong>
+    wrap.innerHTML = `<div class="list-modal mi-modal${ownDefault ? ' mi-own' : ''}${hasZero ? ' mi-skipzero' : ''}" role="dialog" aria-modal="true" aria-label="Import &amp; Ekstract dari File Alat">
+        <div class="list-modal-head"><div><strong>Import &amp; Ekstract dari File Alat &mdash; ${esc(res.label || '')}${ownDefault ? ' / PMI' : ''}</strong>
           <div class="muted" style="font-size:12px;">${files.length > 1 ? files.length + ' file' : esc(files[0].name)} &middot; ${esc(tools)} &middot; ${specs.length} spesimen terbaca</div></div>
           <button type="button" class="list-modal-x" aria-label="Tutup" data-lm-close>&times;</button></div>
         <div class="list-modal-body">
@@ -5142,13 +5164,20 @@
             <tbody>${specs.map((s, i) => `<tr><td style="white-space:nowrap;"><b>${esc(s.id || '-')}</b>${files.length > 1 ? `<div class="muted" style="font-size:11px;">${esc(s.file)}</div>` : ''}</td><td>${valuesHtml(s)}</td>
               <td><select data-mi-target="${i}">${opts(match[i])}</select></td></tr>`).join('')}</tbody>
           </table></div>
-          ${missingEls.length ? `<label class="mi-check"><input type="checkbox" id="miAddEls"> Tambahkan juga ${missingEls.length} unsur yang belum ada di form: <b>${esc(missingEls.join(' '))}</b></label>` : ''}
+          ${warnings.length ? `<div class="mi-warn"><b>Periksa dan isi manual bila perlu:</b><br>${warnings.map(esc).join('<br>')}</div>` : ''}
+          ${kind === 'chem' ? `<label class="mi-check"><input type="checkbox" id="miOwnEls" ${ownDefault ? 'checked' : ''}> Sesuaikan daftar unsur spesimen dengan unsur di file <span class="muted">(untuk PMI / base material berbeda; isian unsur lama spesimen itu diganti)</span></label>` : ''}
+          ${hasZero ? '<label class="mi-check"><input type="checkbox" id="miSkipZero" checked> Lewati unsur bernilai 0 <span class="muted">(tidak terdeteksi alat, tidak tercetak di report)</span></label>' : ''}
+          ${missingEls.length ? `<label class="mi-check mi-addels"><input type="checkbox" id="miAddEls"> Tambahkan juga ${missingEls.length} unsur yang belum ada di form: <b>${esc(missingEls.join(' '))}</b></label>` : ''}
           ${kind === 'tn' && specs.some(s => Object.keys(s.values).some(k => !tnMap[k])) ? '<p class="muted" style="font-size:12px;margin:8px 0 0;">Nilai abu-abu tidak punya kolom di form ini, jadi tidak diisikan.</p>' : ''}
           <label class="mi-check"><input type="checkbox" id="miSaveFile" checked> Simpan juga ${files.length > 1 ? files.length + ' file ini' : 'file ini'} di Lampiran Hasil Mesin Uji <span class="muted">(PDF ikut terlampir di akhir LHU)</span></label>
         </div>
         <div class="list-modal-foot"><span class="muted" style="font-size:12px;">Setelah diterapkan, klik Simpan pada Lembar.</span>
           <span><button type="button" class="btn btn-sm" data-lm-close>Batal</button> <button type="button" class="btn btn-sm btn-primary" data-mi-apply>Terapkan</button></span></div>
       </div>`;
+    wrap.addEventListener('change', e => {
+      if (e.target.id === 'miOwnEls') wrap.querySelector('.mi-modal').classList.toggle('mi-own', e.target.checked);
+      if (e.target.id === 'miSkipZero') wrap.querySelector('.mi-modal').classList.toggle('mi-skipzero', e.target.checked);
+    });
     wrap.addEventListener('click', async e => {
       if (e.target === wrap || e.target.closest('[data-lm-close]')) { closeListModal(); return; }
       if (!e.target.closest('[data-mi-apply]')) return;
@@ -5157,7 +5186,9 @@
       if (dup !== undefined) { toast('Dua data file diarahkan ke spesimen Lembar yang sama. Pilih spesimen yang berbeda.', 'error'); return; }
       const addEls = !!(wrap.querySelector('#miAddEls') || {}).checked;
       const saveFile = !!(wrap.querySelector('#miSaveFile') || {}).checked;
-      const n = applyMachineImport(kind, specs, chosen, { tnMap, addEls });
+      const ownEls = !!(wrap.querySelector('#miOwnEls') || {}).checked;
+      const skipZero = !!(wrap.querySelector('#miSkipZero') || {}).checked;
+      const n = applyMachineImport(kind, specs, chosen, { tnMap, addEls, ownEls, skipZero });
       closeListModal();
       if (!n) { toast('Tidak ada spesimen yang dipilih untuk diisi', 'error'); return; }
       toast(`Nilai ${n} spesimen terisi dari file. Periksa lalu klik Simpan.`, 'success');
@@ -5176,6 +5207,7 @@
     document.addEventListener('keydown', listModalKey);
   }
 
+  const miIsZero = v => /^0*[.,]?0*$/.test(String(v).trim()) && /0/.test(String(v));
   // isi state Lembar dari data file; kembalikan jumlah spesimen yang terisi
   function applyMachineImport(kind, specs, chosen, opt) {
     let n = 0;
@@ -5183,16 +5215,41 @@
       const sp = state.testReportSpec;
       const multi = sp && sp.marks.length > 1;
       let labels = miChemLabels();
+      const formLabels = ((state.testReport.template_elements || {})[miTemplate()] || []).concat(state.testReportElExtra || []);
+      if (opt.skipZero) specs = specs.map(s => ({ ...s, values: Object.fromEntries(Object.entries(s.values).filter(([, v]) => !miIsZero(v))) }));
+      // Susunan unsur spesimen tujuan = unsur di file, sesuai urutannya. Spesimen lain yang sudah terisi dan masih mengikuti
+      // spesimen ke-1 dikunci dulu ke susunannya sekarang supaya tidak ikut berubah.
+      if (opt.ownEls && multi) {
+        const now = sp.marks.map((m, j) => { const o = specElOrder(j); return o.length ? o : formLabels; });
+        sp.marks.forEach((m, j) => {
+          const snap = sp.snaps[j];
+          if (j !== sp.cur && snap && Object.keys(snap.elements || {}).length && !(snap.element_order || []).length) snap.element_order = [...now[j]];
+        });
+      }
       specs.forEach((s, i) => {
         const j = chosen[i];
         if (j < 0) return;
+        if (opt.ownEls) {
+          const order = Object.keys(s.values), elements = { ...s.values };
+          if (!multi || j === sp.cur) { state.testReportElements = elements; state.testReportElOrder = order; }
+          else sp.snaps[j] = { ...(sp.snaps[j] || {}), elements, element_order: order };
+          n++;
+          return;
+        }
+        const other = multi && j !== sp.cur;
+        if (other) labels = specElOrder(j).length ? specElOrder(j) : (state.testReport.template_elements[miTemplate()] || []).concat(state.testReportElExtra || []);
+        else labels = miChemLabels();
         const vals = {};
         Object.entries(s.values).forEach(([sym, v]) => {
           let l = miChemLabelFor(sym, labels);
-          if (!l && opt.addEls) {
-            if ((state.testReportElOrder || []).length) state.testReportElOrder = state.testReportElOrder.concat([sym]);
+          if (!l && opt.addEls && other && specElOrder(j).length) {
+            sp.snaps[j] = { ...(sp.snaps[j] || {}), element_order: [...labels, sym] };
+            labels = [...labels, sym];
+            l = sym;
+          } else if (!l && opt.addEls) {
+            if (!other && (state.testReportElOrder || []).length) state.testReportElOrder = state.testReportElOrder.concat([sym]);
             else state.testReportElExtra = (state.testReportElExtra || []).concat([sym]);
-            labels = miChemLabels();
+            labels = [...labels, sym];
             l = sym;
           }
           if (l) vals[l] = v;
