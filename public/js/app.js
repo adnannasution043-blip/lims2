@@ -9943,7 +9943,8 @@
     return `<select id="ownerPick">
       ${legacy || `<option value="" ${cur ? '' : 'selected'} disabled>— Pilih atas nama perusahaan —</option>`}
       ${list.map(c => `<option value="${c.id}" ${cur === c ? 'selected' : ''}>${esc(c.on_behalf_owner)} (${esc(c.customer_id)})</option>`).join('')}
-    </select>`;
+    </select>
+    <span class="muted" style="font-size:12px;">Nama ini yang tercetak sebagai Customer di LHU.</span>`;
   }
 
   async function init() {
