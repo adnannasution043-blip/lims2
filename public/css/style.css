@@ -973,6 +973,7 @@ table.data-table th.tk-th, table.data-table td.tk-td { text-align: center; }
 @keyframes tk-pulse { 0% { box-shadow: 0 0 0 0 rgba(14, 50, 112, .35); } 70% { box-shadow: 0 0 0 8px rgba(14, 50, 112, 0); } 100% { box-shadow: 0 0 0 0 rgba(14, 50, 112, 0); } }
 @media (prefers-reduced-motion: reduce) { .tk-chip.is-current { animation: none; } }
 /* garis penghubung antar lingkaran tahap (stepper); hijau sampai tahap yang sudah lewat */
+table.tk-table .tk-owner { font-size: 12.5px; font-weight: 600; color: var(--navy); }
 table.tk-table td.tk-td { position: relative; padding-left: 0; padding-right: 0; }
 table.tk-table td.tk-td::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--border); transform: translateY(-50%); }
 table.tk-table td.tk-td.first::before { left: 50%; }

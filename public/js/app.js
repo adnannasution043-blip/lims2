@@ -5975,6 +5975,13 @@
 
   // ----- Tasks: ringkasan semua Work Order -----
 
+  // Baris On Behalf Owner di bawah nama PT (klien 2026-12-31): hanya bila berbeda dari PT yang mengajukan
+  function progressOwnerHtml(r) {
+    const owner = String(r.on_behalf_owner || '').trim();
+    if (!customerKey(owner) || customerKey(owner) === customerKey(r.company)) return '';
+    return `<br><span class="tk-owner" title="Atas Nama Perusahaan (On Behalf Owner)">a.n. ${esc(owner)}</span>`;
+  }
+
   async function renderWoTasks() {
     pageTitle.textContent = 'Progress Tasks';
     pageSubtitle.textContent = 'Pantau posisi dan progress semua Work Order, Receiving hingga Review & Approval';
@@ -6073,8 +6080,8 @@
         key: 'wo-tasks',
         containerEl: document.getElementById('woTasksTableArea'),
         allRows: shown,
-        searchFields: ['job_number', 'company', 'project_name'],
-        searchPlaceholder: 'Cari No. Pekerjaan, Perusahaan, atau Nama Projek...',
+        searchFields: ['job_number', 'company', 'on_behalf_owner', 'project_name'],
+        searchPlaceholder: 'Cari No. Pekerjaan, Perusahaan, Atas Nama, atau Nama Projek...',
         emptyHtml: '<p class="muted" style="padding:24px;">Tidak ada Work Order di tahap ini.</p>',
         renderTableHtml: (pageRows) => `
         <table class="data-table tk-table">
@@ -6087,7 +6094,7 @@
             const cur = currentKey(r);
             return `
             <tr class="tk-row ${cur === 'done' ? 'is-done' : ''}">
-              <td><strong>${esc(r.job_number)}</strong><br><span class="muted">${esc(r.company)}${r.project_name ? ' &middot; ' + esc(r.project_name) : ''}</span></td>
+              <td><strong>${esc(r.job_number)}</strong><br><span class="muted">${esc(r.company)}${r.project_name ? ' &middot; ' + esc(r.project_name) : ''}</span>${progressOwnerHtml(r)}</td>
               ${r.stages.map((s, i) => `
                 <td class="tk-td ${i === 0 ? 'first' : ''} ${i === r.stages.length - 1 ? 'last' : ''} ${isStageDone(s.status) ? 'passed' : ''}"><button type="button" class="tk-chip st-${s.status}${s.key === cur ? ' is-current' : ''}" data-open-task="${r.work_order_id}:${s.key}"
                   title="${esc(s.label)} — ${esc(STAGE_STATUS_LABELS[s.status])}${s.pic ? ' · PIC ' + esc(s.pic) : ''}">${STAGE_STATUS_GLYPH[s.status]}</button></td>`).join('')}
