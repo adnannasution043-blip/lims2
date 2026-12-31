@@ -7033,13 +7033,18 @@
       </div>`;
     // Backup: seluruh isi database sebagai file .sql (khusus Administrator; server juga memeriksa)
     const canBackup = !AUTH.enforced || (AUTH.user && AUTH.user.is_admin);
+    // Tombol unduh .sql dan .zip dinonaktifkan sementara (permintaan 2026-12-31); ubah ke true untuk mengaktifkan lagi
+    const BACKUP_ENABLED = false;
+    const backupBtnHtml = (href, id, label) => (BACKUP_ENABLED
+      ? `<a class="btn btn-primary" href="${href}" id="${id}" download>${label}</a>`
+      : `<button type="button" class="btn btn-primary" disabled style="opacity:.45;cursor:not-allowed;">${label}</button> <span class="muted" style="font-size:12.5px;">Dinonaktifkan sementara</span>`);
     const backupCard = canBackup ? `
       <div class="card">
         <p class="card-title">Backup Database</p>
         <p class="card-desc">Mengunduh seluruh data LIMS &mdash; Permintaan Uji, Work Order, Lembar Hasil Uji, LHU, Master Data, Pengguna, serta semua file
           dan foto yang diunggah &mdash; sebagai satu file <b>.sql</b>. Simpan file di tempat aman (mis. Google Drive kantor) karena memuat seluruh data.
           Disarankan dilakukan rutin, misalnya tiap minggu.</p>
-        <a class="btn btn-primary" href="/api/admin/backup" id="btnBackup" download>Unduh Backup (.sql)</a>
+        ${backupBtnHtml('/api/admin/backup', 'btnBackup', 'Unduh Backup (.sql)')}
         <p class="um-help" style="margin-top:10px;">Memulihkan: jalankan aplikasi sekali pada database tujuan, lalu <code>psql "&lt;DATABASE_URL&gt;" -f &lt;file backup&gt;</code>. Isi database tujuan akan diganti dengan isi backup.</p>
       </div>
       <div class="card">
@@ -7047,8 +7052,8 @@
         <p class="card-desc">Mengunduh semua dokumen dan file dalam satu <b>.zip</b>, satu folder per No. Pekerjaan: Permintaan Uji, Work Order, LHU, Lembar Hasil Uji,
           Pengecekan Spesimen, Berita Acara Witness, serta foto dan lampiran asli yang diunggah. Dokumen berformat .html: buka di browser, lalu simpan sebagai PDF bila perlu.</p>
         <div class="field" style="max-width:320px;margin-bottom:10px;"><label for="backupPeriod">Periode <span class="en">bulan Permintaan Uji dibuat</span></label>
-          <select id="backupPeriod"><option value="">Semua</option></select></div>
-        <a class="btn btn-primary" href="/api/admin/backup-documents" id="btnBackupDocs" download>Unduh Dokumen (.zip)</a>
+          <select id="backupPeriod" ${BACKUP_ENABLED ? '' : 'disabled'}><option value="">Semua</option></select></div>
+        ${backupBtnHtml('/api/admin/backup-documents', 'btnBackupDocs', 'Unduh Dokumen (.zip)')}
         <p class="um-help" style="margin-top:10px;">Bila datanya banyak, unduh per bulan supaya lebih cepat. File ini untuk arsip; untuk memulihkan aplikasi tetap pakai Backup Database (.sql).</p>
       </div>` : '';
     // Reset Data disembunyikan sejak aplikasi dipakai sungguhan (server juga menolak tanpa ALLOW_DATA_RESET=1)
