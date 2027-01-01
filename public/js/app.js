@@ -4283,8 +4283,8 @@
       </div>` : '';
     const texts = `
       <div class="form-grid">
-        <div class="field full"><label>Summary of Test <span class="en">kosong = teks bawaan form (xxx diganti jam uji)</span></label><textarea data-corr="summary" rows="3" placeholder="${esc(info.summary)}">${esc(all.summary || '')}</textarea></div>
-        ${info.observation ? `<div class="field full"><label>${info.kind === 'e' ? 'Examination Result' : 'Observation'} <span class="en">kosong = teks bawaan form</span></label><textarea data-corr="observation" rows="2" placeholder="${esc(info.observation)}">${esc(c.observation || '')}</textarea></div>` : ''}
+        <div class="field full"><label>Summary of Test <span class="en">teks form, bisa diubah; xxx = jam uji</span></label><textarea data-corr="summary" rows="3" data-form-text="${esc(info.summary)}">${esc(all.summary || info.summary)}</textarea></div>
+        ${info.observation ? `<div class="field full"><label>${info.kind === 'e' ? 'Examination Result' : 'Observation'} <span class="en">teks form, bisa diubah</span></label><textarea data-corr="observation" rows="2" data-form-text="${esc(info.observation)}">${esc(c.observation || info.observation)}</textarea></div>` : ''}
         ${info.periodObservation ? [1, 2].map(i => `<div class="field full"><label>Observation halaman Periode ${i + 1}</label><textarea data-cobs="${i - 1}" rows="2">${esc(((c.obs || [])[i - 1]) || '')}</textarea></div>`).join('') : ''}
       </div>${info.kind === 'c' ? '<p class="muted" style="margin:4px 0 0;">Teks bawaan form menyebut "E308L-16 weld metal specimen" — sesuaikan dengan spesimen yang diuji.</p>' : ''}`;
     const photoHtml = (info.photos || []).map(pg => `
@@ -4337,7 +4337,12 @@
     if (!wrap) return;
     wrap.addEventListener('input', e => {
       const t = e.target, c = corrSpecimen();
-      if (t.dataset.corr) { (CORR_SHARED.includes(t.dataset.corr) ? state.testReportCorr : c)[t.dataset.corr] = t.value; state.testReportDirty = true; return; }
+      if (t.dataset.corr) {
+        // teks form yang tidak diubah disimpan kosong, jadi tetap mengikuti teks form saat form diganti
+        const same = t.dataset.formText !== undefined && t.value.trim() === t.dataset.formText.trim();
+        (CORR_SHARED.includes(t.dataset.corr) ? state.testReportCorr : c)[t.dataset.corr] = same ? '' : t.value;
+        state.testReportDirty = true; return;
+      }
       if (t.dataset.cw) {
         const target = t.dataset.cp !== undefined ? ((c.periods = c.periods || [{}, {}, {}])[Number(t.dataset.cp)] = c.periods[Number(t.dataset.cp)] || {}) : c;
         target[t.dataset.cw] = corrFive(target[t.dataset.cw]);

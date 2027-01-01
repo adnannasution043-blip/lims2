@@ -29,12 +29,13 @@ const MAP = { 'Bend Root': 'bending', 'Bend Face': 'bending', 'Tensile Test': 't
     const { fixedTestNames, TEST_TYPES } = require(ROOT + 'db/testTypes.js');
     assert.strictEqual(defaultTemplate('Bending Material', { no_wps: 'WPS-1' }), 'bend-mat');
     assert.deepStrictEqual(templateOptions('Pitting Corrosion').map(o => o.key), ['corr-pit-weld', 'corr-pit-mat']);
-    assert.strictEqual(templateOptions('Intergranular Corrosion').length, 4);
-    assert.strictEqual(templateOptions('Intergranular / Pitting Corrosion').length, 6);
+    assert.strictEqual(templateOptions('Intergranular Corrosion').length, 5);
+    assert.strictEqual(templateOptions('Intergranular / Pitting Corrosion').length, 7);
     assert.strictEqual(defaultTemplate('Pitting Corrosion', { ref_code: 'ASTM A262 Practice B' }), 'corr-pit-mat');
     assert.strictEqual(defaultTemplate('Intergranular Corrosion', {}), 'corr-e-mat');
     assert.strictEqual(defaultTemplate('Intergranular Corrosion', { no_wps: 'W' }), 'corr-b-weld');
     assert.strictEqual(defaultTemplate('Intergranular Corrosion', { ref_code: 'G28' }), 'corr-g28');
+    assert.strictEqual(defaultTemplate('Intergranular Corrosion', { ref_code: 'G28', no_wps: 'W' }), 'corr-g28-weld');
     assert.ok(TEST_TYPES.includes('Bending Material') && !TEST_TYPES.includes('Intergranular / Pitting Corrosion'));
     assert.ok(fixedTestNames([{ test_name: 'Intergranular / Pitting Corrosion', checked: true }]).includes('Intergranular / Pitting Corrosion'));
     assert.ok(!fixedTestNames([{ test_name: 'Intergranular / Pitting Corrosion', checked: false }]).includes('Intergranular / Pitting Corrosion'));
@@ -607,8 +608,8 @@ function call(method, path, params, body) {
   r = await call('POST', '/api/work-orders/:id/test-reports', { id: '1' }, { coupon_row_no: 1, test_name: 'Intergranular / Pitting Corrosion' });
   assert.strictEqual(r.status, 201);
   assert.strictEqual(r.body.template, 'corr-pit-weld');   // coupon punya WPS, ref 'AWS D1.1' -> pitting Weld
-  assert.strictEqual(r.body.template_options.length, 6);
-  assert.deepStrictEqual(Object.keys(r.body.template_corr), ['corr-pit-weld', 'corr-pit-mat', 'corr-b-weld', 'corr-c-weld', 'corr-e-mat', 'corr-g28']);
+  assert.strictEqual(r.body.template_options.length, 7);
+  assert.deepStrictEqual(Object.keys(r.body.template_corr), ['corr-pit-weld', 'corr-pit-mat', 'corr-b-weld', 'corr-c-weld', 'corr-e-mat', 'corr-g28', 'corr-g28-weld']);
   assert.strictEqual(r.body.template_corr['corr-c-weld'].periods, 3);
   assert.strictEqual(r.body.template_corr['corr-pit-mat'].photos.reduce((n, p) => n + p.slots.length, 0), 12);
   assert.strictEqual(r.body.fields.corr.sample_id, 'ABN.9.1-TS1');

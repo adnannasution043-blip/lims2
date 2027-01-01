@@ -9,7 +9,7 @@ const sci = /\d(?:\.\d+)?e[+-]\d+/i;
 
 let h = text(render('corr-pit-weld'));
 for (const v of ['0.00006', '0.01330377', '0.1330377', '0.00451']) assert.ok(h.includes('>' + v + '<'), 'pit-weld: ' + v);
-for (const t of ['corr-pit-weld', 'corr-pit-mat', 'corr-b-weld', 'corr-c-weld', 'corr-g28']) {
+for (const t of ['corr-pit-weld', 'corr-pit-mat', 'corr-b-weld', 'corr-c-weld', 'corr-g28', 'corr-g28-weld']) {
   const m = sci.exec(text(render(t)).replace(/<[^>]*>/g, ' '));
   assert.ok(!m, t + ': masih notasi ilmiah ' + (m && m[0]));
   const same = sci.exec(text(render(t, { after: before, periods: [0, 1, 2].map(() => ({ before, after: before })) })).replace(/<[^>]*>/g, ' '));

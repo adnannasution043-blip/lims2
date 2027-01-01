@@ -36,3 +36,22 @@ for (const [src,key,sheet] of jobs) {
   fs.writeFileSync(ROOT+'lib/reportTemplates/'+key+'.json',JSON.stringify(t));
   console.log(key.padEnd(18),'rows',t.rows.length,'logo/static img',t.images.length,'slots',t.slots.map(s=>s.label).join(' | '));
 }
+
+// G28 Weld (klien 2027-01-01): tidak ada file Excel-nya. Kepala form & footer dari form Weld (Practice B), bagian
+// pengujian s.d. Summary dari form G28 Material (barisnya bergeser 1).
+{
+  const load = k => JSON.parse(fs.readFileSync(ROOT + 'lib/reportTemplates/' + k + '.json', 'utf8'));
+  const weld = load('corr-b-weld'), g28 = load('corr-g28');
+  const base = weld.styles.length;
+  const moved = g28.rows.filter(r => r.r >= 29 && r.r <= 47).map(r => ({
+    ...r, r: r.r + 1, cells: r.cells.map(c => ({ ...c, s: c.s + base, ref: c.ref.replace(/[0-9]+/, '') + (r.r + 1) }))
+  }));
+  const rows = [...weld.rows.filter(r => r.r < 30), ...moved, ...weld.rows.filter(r => r.r > 48)];
+  const set = (ref, v) => { rows.flatMap(r => r.cells).find(c => c.ref === ref).v = v; };
+  const text = ref => rows.flatMap(r => r.cells).find(c => c.ref === ref).v;
+  // jam uji di Period of Test & Summary mengikuti isian Lembar (di form Material tertulis tetap 120)
+  set('A45', text('A45').replace('base metal', 'weld metal').replace('120 h', 'xxx h'));
+  set('J33', text('J33').replace('120', 'xxx'));
+  set('A67', 'Form No : DE.1/TR/29/INT-CORROSION-G28-A/Weld');   // Rev. & tanggal terbit belum ada dari klien
+  fs.writeFileSync(ROOT + 'lib/reportTemplates/corr-g28-weld.json', JSON.stringify({ ...weld, source: 'corr-b-weld + corr-g28', rows, styles: [...weld.styles, ...g28.styles] }));
+}
